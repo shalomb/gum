@@ -4,7 +4,9 @@ Copyright © 2023 shalomb <s.bhooshi@gmail.com>
 package cmd
 
 import (
+	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -339,24 +341,31 @@ func outputProjectsSimpleFormat(projects []Project) {
 	}
 }
 
-func outputProjectsJsonFormat(projects []Project) {
-	fmt.Printf("[\n")
-	for i, project := range projects {
-		fmt.Printf("  {\n")
-		fmt.Printf("    \"path\": \"%s\",\n", project.Path)
-		if project.Remote != "" {
-			fmt.Printf("    \"remote\": \"%s\",\n", project.Remote)
-		}
-		if project.Branch != "" {
-			fmt.Printf("    \"branch\": \"%s\"\n", project.Branch)
-		}
-		if i < len(projects)-1 {
-			fmt.Printf("  },\n")
-		} else {
-			fmt.Printf("  }\n")
+// projectJSON is used for JSON marshaling with omitempty for empty fields
+type projectJSON struct {
+	Path   string `json:"path"`
+	Remote string `json:"remote,omitempty"`
+	Branch string `json:"branch,omitempty"`
+}
+
+func outputProjectsJsonFormatToWriter(w io.Writer, projects []Project) {
+	// Convert to projectJSON structs for proper JSON marshaling
+	jsonProjects := make([]projectJSON, len(projects))
+	for i, p := range projects {
+		jsonProjects[i] = projectJSON{
+			Path:   p.Path,
+			Remote: p.Remote,
+			Branch: p.Branch,
 		}
 	}
-	fmt.Printf("]\n")
+
+	enc := json.NewEncoder(w)
+	enc.SetIndent("", "  ")
+	enc.Encode(jsonProjects)
+}
+
+func outputProjectsJsonFormat(projects []Project) {
+	outputProjectsJsonFormatToWriter(os.Stdout, projects)
 }
 
 // findGitProjects finds Git projects in multiple directories
