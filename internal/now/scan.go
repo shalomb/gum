@@ -35,6 +35,7 @@ type Options struct {
 	Concurrency int
 	GitTimeout  time.Duration
 	Warnf       func(format string, args ...any)
+	Cache       *Cache // optional: reuse unchanged non-hot repos
 }
 
 func (o Options) warnf(format string, args ...any) {
@@ -124,6 +125,31 @@ func scanRepo(ctx context.Context, git Git, loc RepoLocation, remote string, opt
 	if tier == TierCold {
 		return repo, opts.AllTiers, nil
 	}
+	if opts.Cache != nil && tier != TierHot {
+		if e, ok := opts.Cache.get(loc.Root); ok && e.Mtime.Equal(repo.MetadataMtime) {
+			opts.Cache.hit()
+			if !e.Keep || e.Repo == nil {
+				return repo, false, nil
+			}
+			cached := *e.Repo
+			cached.Tier = tier
+			return cached, true, nil
+		}
+	}
+	out, keep, err := scanRepoGit(ctx, git, loc, repo, opts)
+	if err == nil && opts.Cache != nil {
+		e := cacheEntry{Mtime: repo.MetadataMtime, Keep: keep}
+		if keep {
+			r := out
+			e.Repo = &r
+		}
+		opts.Cache.put(loc.Root, e)
+	}
+	return out, keep, err
+}
+
+// scanRepoGit runs the shallow git reads for a non-cold repo.
+func scanRepoGit(ctx context.Context, git Git, loc RepoLocation, repo Repo, opts Options) (Repo, bool, error) {
 	repo.Scanned = true
 
 	if url, err := git.Run(ctx, loc.Root, "config", "--get", "remote.origin.url"); err == nil {
@@ -182,8 +208,12 @@ func scanRepo(ctx context.Context, git Git, loc RepoLocation, remote string, opt
 			b.Merged = b.Ahead == 0
 		}
 		if b.Ahead > 0 {
-			out, err := git.Run(ctx, loc.Root, "log", base+".."+ref.Name, "--no-merges", "-n", fmt.Sprint(maxLogCommits),
-				"--format="+LogFormat, "--shortstat")
+			logArgs := []string{"log", base + ".." + ref.Name, "--no-merges", "-n", fmt.Sprint(maxLogCommits), "--format=" + LogFormat}
+			out, err := git.Run(ctx, loc.Root, append(logArgs, "--shortstat")...)
+			if err != nil {
+				// Blob-less partial clone: line counts need blobs we must not fetch.
+				out, err = git.Run(ctx, loc.Root, logArgs...)
+			}
 			if err == nil {
 				commits := ParseLog(out)
 				b.Significant = RankSignificant(commits, maxSignificant)
