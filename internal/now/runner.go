@@ -19,7 +19,8 @@ type Git struct {
 }
 
 // Run executes `git args...` in dir and returns stdout. Optional locks are
-// disabled so that status never rewrites the index of a repo being scanned.
+// disabled so that status never rewrites the index of a repo being scanned,
+// and lazy fetching is off so a partial clone never reaches its promisor remote.
 func (g Git) Run(ctx context.Context, dir string, args ...string) (string, error) {
 	timeout := g.Timeout
 	if timeout <= 0 {
@@ -30,7 +31,7 @@ func (g Git) Run(ctx context.Context, dir string, args ...string) (string, error
 
 	cmd := exec.CommandContext(ctx, "git", args...)
 	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "GIT_OPTIONAL_LOCKS=0", "GIT_TERMINAL_PROMPT=0", "LC_ALL=C")
+	cmd.Env = append(os.Environ(), "GIT_OPTIONAL_LOCKS=0", "GIT_TERMINAL_PROMPT=0", "GIT_NO_LAZY_FETCH=1", "LC_ALL=C")
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
