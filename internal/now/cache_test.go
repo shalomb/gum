@@ -72,3 +72,34 @@ func TestCacheRoundTripsThroughFile(t *testing.T) {
 		t.Fatalf("missing cache file must be an empty cache, got %v", err)
 	}
 }
+
+// Even in a hot repo, a branch whose head and base have not moved reuses its
+// ahead/behind and significant commits: `git log --shortstat` is the cost.
+func TestScanCacheReusesUnchangedBranchInHotRepo(t *testing.T) {
+	tmp := t.TempDir()
+	proj := buildFixture(t, tmp)
+	opts := scanOpts()
+	opts.Cache = NewCache()
+
+	first := Scan(context.Background(), []RepoInput{{Path: proj}}, opts)
+	if opts.Cache.BranchHits != 0 {
+		t.Fatalf("first scan had branch hits")
+	}
+	second := Scan(context.Background(), []RepoInput{{Path: proj}}, opts)
+	if opts.Cache.BranchHits == 0 {
+		t.Fatalf("unchanged branches were recomputed")
+	}
+	a := branchByName(t, repoByName(t, first, "proj"), "feat/topic")
+	b := branchByName(t, repoByName(t, second, "proj"), "feat/topic")
+	if len(a.Significant) != len(b.Significant) || a.Ahead != b.Ahead || a.Behind != b.Behind {
+		t.Fatalf("cached branch differs: %+v vs %+v", a, b)
+	}
+
+	wt := filepath.Join(proj, ".worktrees", "topic")
+	commitFile(t, wt, "e.txt", 3, "feat(core): moved head")
+	third := Scan(context.Background(), []RepoInput{{Path: proj}}, opts)
+	c := branchByName(t, repoByName(t, third, "proj"), "feat/topic")
+	if c.Ahead != a.Ahead+1 {
+		t.Fatalf("moved head served stale ahead=%d want %d", c.Ahead, a.Ahead+1)
+	}
+}

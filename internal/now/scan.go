@@ -2,6 +2,7 @@ package now
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -170,6 +171,13 @@ func scanRepoGit(ctx context.Context, git Git, loc RepoLocation, repo Repo, opts
 
 	repo.DefaultBranch = defaultBranch(ctx, git, loc.Root, refs, worktrees)
 	base := baseRef(ctx, git, loc.Root, refs, repo.DefaultBranch)
+	baseSha := ""
+	if base != "" {
+		if out, err := git.Run(ctx, loc.Root, "rev-parse", "--verify", "-q", base); err == nil {
+			baseSha = strings.TrimSpace(out)
+		}
+	}
+	partial := isPartialClone(ctx, git, loc.Root)
 
 	stashes := map[string]int{}
 	if out, err := git.Run(ctx, loc.Root, "stash", "list", "--format=%gs"); err == nil {
@@ -201,24 +209,13 @@ func scanRepoGit(ctx context.Context, git Git, loc RepoLocation, repo Repo, opts
 			up := ref.Upstream
 			b.Upstream = &up
 		}
-		if ref.Name != repo.DefaultBranch && base != "" {
-			if out, err := git.Run(ctx, loc.Root, "rev-list", "--left-right", "--count", base+"..."+ref.Name); err == nil {
-				b.Behind, b.Ahead, _ = ParseLeftRightCount(out)
-			}
-			b.Merged = b.Ahead == 0
-		}
-		if b.Ahead > 0 {
-			logArgs := []string{"log", base + ".." + ref.Name, "--no-merges", "-n", fmt.Sprint(maxLogCommits), "--format=" + LogFormat}
-			out, err := git.Run(ctx, loc.Root, append(logArgs, "--shortstat")...)
-			if err != nil {
-				// Blob-less partial clone: line counts need blobs we must not fetch.
-				out, err = git.Run(ctx, loc.Root, logArgs...)
-			}
-			if err == nil {
-				commits := ParseLog(out)
-				b.Significant = RankSignificant(commits, maxSignificant)
-				b.Scopes = CountScopes(commits)
-			}
+		cacheKey := loc.Root + "\x00" + ref.Name
+		if e, ok := opts.Cache.branch(cacheKey, ref.Head, baseSha); ok {
+			b.Ahead, b.Behind, b.Merged, b.Significant, b.Scopes = e.Ahead, e.Behind, e.Merged, e.Significant, e.Scopes
+		} else {
+			readBranchHistory(ctx, git, loc.Root, base, repo.DefaultBranch, partial, &b)
+			opts.Cache.storeBranch(cacheKey, branchEntry{Head: ref.Head, BaseSha: baseSha, Ahead: b.Ahead,
+				Behind: b.Behind, Merged: b.Merged, Significant: b.Significant, Scopes: b.Scopes})
 		}
 		if w, ok := byBranch[ref.Name]; ok && !w.Bare {
 			st := states[w.Path]
@@ -320,4 +317,39 @@ func baseRef(ctx context.Context, git Git, dir string, refs []RefInfo, def strin
 		return remoteRef
 	}
 	return ""
+}
+
+// readBranchHistory fills ahead/behind, merged and the significant commits of
+// b against base. In a blob-less partial clone it skips --shortstat, which
+// would need blobs (GIT_NO_LAZY_FETCH makes it fail; lazily it would fetch).
+func readBranchHistory(ctx context.Context, git Git, dir, base, defaultBranch string, partial bool, b *Branch) {
+	if b.Name != defaultBranch && base != "" {
+		if out, err := git.Run(ctx, dir, "rev-list", "--left-right", "--count", base+"..."+b.Name); err == nil {
+			b.Behind, b.Ahead, _ = ParseLeftRightCount(out)
+		}
+		b.Merged = b.Ahead == 0
+	}
+	if b.Ahead > 0 {
+		logArgs := []string{"log", base + ".." + b.Name, "--no-merges", "-n", fmt.Sprint(maxLogCommits), "--format=" + LogFormat}
+		var out string
+		err := errors.New("partial clone: no line counts")
+		if !partial {
+			out, err = git.Run(ctx, dir, append(logArgs, "--shortstat")...)
+		}
+		if err != nil {
+			// Blob-less partial clone: line counts need blobs we must not fetch.
+			out, err = git.Run(ctx, dir, logArgs...)
+		}
+		if err == nil {
+			commits := ParseLog(out)
+			b.Significant = RankSignificant(commits, maxSignificant)
+			b.Scopes = CountScopes(commits)
+		}
+	}
+}
+
+// isPartialClone reports whether dir has a promisor remote.
+func isPartialClone(ctx context.Context, git Git, dir string) bool {
+	out, err := git.Run(ctx, dir, "config", "--get-regexp", `^(extensions\.partialclone|remote\..*\.promisor)$`)
+	return err == nil && strings.TrimSpace(out) != ""
 }

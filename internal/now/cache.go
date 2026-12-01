@@ -14,9 +14,40 @@ import (
 // a repo whose metadata has not moved costs a stat instead of git calls.
 // Hot repos bypass it: unstaged edits never touch .git metadata.
 type Cache struct {
-	mu      sync.Mutex
-	Entries map[string]cacheEntry `json:"entries"`
-	Hits    int                   `json:"-"`
+	mu         sync.Mutex
+	Entries    map[string]cacheEntry  `json:"entries"`
+	Branches   map[string]branchEntry `json:"branches"`
+	Hits       int                    `json:"-"`
+	BranchHits int                    `json:"-"`
+}
+
+// branchEntry caches the expensive per-branch reads (rev-list, log
+// --shortstat), valid while the branch head and the base commit are unchanged.
+type branchEntry struct {
+	Head        string         `json:"head"`
+	BaseSha     string         `json:"base_sha"`
+	Ahead       int            `json:"ahead"`
+	Behind      int            `json:"behind"`
+	Merged      bool           `json:"merged"`
+	Significant []Commit       `json:"significant"`
+	Scopes      map[string]int `json:"scopes"`
+}
+
+func (c *Cache) getBranch(key, head, baseSha string) (branchEntry, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	e, ok := c.Branches[key]
+	if !ok || e.Head != head || e.BaseSha != baseSha || baseSha == "" {
+		return branchEntry{}, false
+	}
+	c.BranchHits++
+	return e, true
+}
+
+func (c *Cache) putBranch(key string, e branchEntry) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.Branches[key] = e
 }
 
 type cacheEntry struct {
@@ -25,7 +56,9 @@ type cacheEntry struct {
 	Repo  *Repo     `json:"repo,omitempty"`
 }
 
-func NewCache() *Cache { return &Cache{Entries: map[string]cacheEntry{}} }
+func NewCache() *Cache {
+	return &Cache{Entries: map[string]cacheEntry{}, Branches: map[string]branchEntry{}}
+}
 
 func (c *Cache) get(path string) (cacheEntry, bool) {
 	c.mu.Lock()
@@ -62,6 +95,9 @@ func LoadCache(path string) (*Cache, error) {
 	if c.Entries == nil {
 		c.Entries = map[string]cacheEntry{}
 	}
+	if c.Branches == nil {
+		c.Branches = map[string]branchEntry{}
+	}
 	return c, nil
 }
 
@@ -81,4 +117,18 @@ func (c *Cache) Save(path string) error {
 		return err
 	}
 	return os.Rename(tmp, path)
+}
+
+// branch and storeBranch are nil-safe wrappers used by Scan.
+func (c *Cache) branch(key, head, baseSha string) (branchEntry, bool) {
+	if c == nil {
+		return branchEntry{}, false
+	}
+	return c.getBranch(key, head, baseSha)
+}
+
+func (c *Cache) storeBranch(key string, e branchEntry) {
+	if c != nil {
+		c.putBranch(key, e)
+	}
 }
