@@ -192,7 +192,7 @@ func scanRepo(ctx context.Context, git Git, loc RepoLocation, remote string, opt
 		}
 		if w, ok := byBranch[ref.Name]; ok && !w.Bare {
 			st := states[w.Path]
-			b.Worktree = &WorktreeState{Path: w.Path, Dirty: st.dirty, Untracked: st.untracked}
+			b.Worktree = &WorktreeState{Path: w.Path, Dirty: st.dirty, Untracked: st.untracked > 0}
 			b.Orphan = st.missing
 		}
 		if strings.HasPrefix(ref.Name, subagentBranchPref) {

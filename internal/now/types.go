@@ -74,7 +74,7 @@ type Branch struct {
 type WorktreeState struct {
 	Path      string `json:"path"`
 	Dirty     bool   `json:"dirty"`
-	Untracked int    `json:"untracked"`
+	Untracked bool   `json:"untracked"`
 }
 
 // Commit is a commit between a branch's base and head.

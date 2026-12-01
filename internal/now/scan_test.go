@@ -191,6 +191,13 @@ func TestScanJSONContract(t *testing.T) {
 		}
 	}
 	for _, b := range branches {
+		if w := string(b["worktree"]); w != "null" {
+			var wt map[string]any
+			_ = json.Unmarshal(b["worktree"], &wt)
+			if _, ok := wt["untracked"].(bool); !ok {
+				t.Fatalf("worktree.untracked must be a boolean (contract v1): %s", w)
+			}
+		}
 		if string(b["significant"]) == "null" || string(b["scopes"]) == "null" {
 			t.Fatalf("significant/scopes must not be null: %s", b["name"])
 		}
