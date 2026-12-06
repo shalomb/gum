@@ -95,7 +95,7 @@ func doListProjects(format string, refresh bool, verbose bool, withGithub bool) 
 			os.Exit(1)
 		}
 	} else {
-		// Get projects from database (cron jobs keep data fresh)
+		// ADR-0001: read path answers from the index only; never scan here.
 		projects, err2 = cache.GetProjects()
 		if err2 != nil {
 			fmt.Fprintf(os.Stderr, "Failed to get projects: %v\n", err2)
