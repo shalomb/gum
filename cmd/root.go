@@ -25,15 +25,18 @@ var (
 // rootCmd represents the base command when called without any subcommands
 var rootCmd = &cobra.Command{
 	Use:   "gum",
-	Short: "A brief description of your application",
-	Long: `A longer description that spans multiple lines and likely contains
-examples and usage of using your application. For example:
+	Short: "Find, rank and jump to your Git projects and working directories",
+	Long: `gum indexes the Git repositories and directories you actually work in
+and keeps them in a local SQLite database, so shell pickers (fzf, zoxide-style
+jumpers, tmux session switchers) can query them instantly.
 
-Cobra is a CLI library for Go that empowers applications.
-This application is a tool to generate the needed files
-to quickly create a Cobra application.`,
-	// Uncomment the following line if your bare application
-	// has an action associated with it:
+  gum projects           Git repositories under your configured project roots
+  gum dirs               Directories ranked by frecency (how often + how recently)
+  gum github             Your GitHub repositories, via the gh CLI
+  gum clone OWNER/REPO   Clone into a predictable location
+  gum sync               Refresh metadata in the background (cron-friendly)
+
+Run 'gum --crontab' for a suggested crontab that keeps the index warm.`,
 	Run: func(cmd *cobra.Command, args []string) {
 		if Crontab {
 			generateCrontab()
@@ -59,8 +62,6 @@ func init() {
 
 	// Cobra also supports local flags, which will only run
 	// when this action is called directly.
-	rootCmd.Flags().BoolP("toggle", "t", false, "Help message for toggle")
-	rootCmd.Flags().BoolP("clear-all-cache", "", false, "Clear all cache and exit")
 	rootCmd.Flags().BoolVarP(&Crontab, "crontab", "", false, "Generate ideal crontab configuration")
 
 	// rootCmd.PersistentFlags().BoolVarP(&Debug, "debug", "d", false, "Display debugging output in the console. (default: false)")
