@@ -2,6 +2,7 @@
 
 [![ci](https://github.com/shalomb/gum/actions/workflows/ci.yml/badge.svg)](https://github.com/shalomb/gum/actions/workflows/ci.yml)
 [![Go Reference](https://pkg.go.dev/badge/github.com/shalomb/gum.svg)](https://pkg.go.dev/github.com/shalomb/gum)
+[![License](https://img.shields.io/github/license/shalomb/gum)](LICENSE)
 [![Go Report Card](https://goreportcard.com/badge/github.com/shalomb/gum)](https://goreportcard.com/report/github.com/shalomb/gum)
 
 **Your Git projects and working directories, indexed, ranked and ready for `fzf`.**
@@ -127,7 +128,8 @@ make test-race     # unit tests with the race detector
 make docs          # regenerate the command reference
 ```
 
-See [docs/](docs/README.md) for the guides, reference and design records.
+See [docs/](docs/README.md) for the guides, reference and design records,
+and [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
 
 ## License
 
