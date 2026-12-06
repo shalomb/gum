@@ -131,4 +131,4 @@ See [docs/](docs/README.md) for the guides, reference and design records.
 
 ## License
 
-See [LICENSE](LICENSE).
+Apache License 2.0. See [LICENSE](LICENSE).
