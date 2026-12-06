@@ -154,9 +154,6 @@ go test -run TestIntegration -v
 
 ### Concurrency Tests
 ```bash
-# Run comprehensive concurrency tests
-./test_manual_concurrency.sh
-
 # Run specific concurrency tests
 go test ./internal/database -run TestConcurrent -v
 
@@ -164,7 +161,7 @@ go test ./internal/database -run TestConcurrent -v
 gum integrity
 
 # Test cache consistency
-gum projects-v2 | wc -l && gum projects-v2 | wc -l
+gum projects | wc -l && gum projects | wc -l
 ```
 
 ## Test Data

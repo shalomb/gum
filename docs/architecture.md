@@ -1,295 +1,223 @@
-# Gum Architecture Explanation
+# Architecture
 
-## Overview
+gum is a small Go CLI that answers two questions a shell user asks dozens of
+times a day, and answers them in milliseconds:
 
-Gum is a modern CLI tool built in Go that replaces legacy shell scripts with a robust, database-backed solution for managing Git projects and directories. This document explains the system architecture, design decisions, and implementation details.
+1. **"Which Git projects do I have?"** → `gum projects`
+2. **"Which directories am I actually working in?"** → `gum dirs`
 
-## Technology Stack
+Everything else (GitHub discovery, cloning, sync) exists to make those two
+answers richer. gum does not draw a UI; it prints lines that `fzf`, tmux
+session pickers and shell functions consume.
 
-- **Language**: Go 1.21+
-- **CLI Framework**: Cobra
-- **Database**: SQLite3 with WAL mode
-- **Configuration**: Viper
-- **Logging**: Logrus
-- **XDG Compliance**: adrg/xdg
+## Design principles
 
-## Architecture Components
+| Principle | Consequence in the code |
+|---|---|
+| **The read path never scans the disk.** | `gum projects` and `gum dirs` read SQLite and print. Discovery only runs with `--refresh` or from cron. See [ADR-0001](adr/0001-remove-ttl-based-cache-invalidation.md). |
+| **Slow work happens off the interactive path.** | `gum --crontab` prints a schedule for `--refresh`, `update` and `sync`, so the index is warm before you ask. |
+| **Plain text out, pipes in.** | Every listing command supports `--format default|simple|fzf|json`. |
+| **Local, single-user, zero config.** | One SQLite file under `$XDG_CACHE_HOME/gum/`; an optional `config.yaml` under `$XDG_CONFIG_HOME/gum/`. No daemon, no server. |
+| **Shell out to tools the user already trusts.** | `git` for repo facts, `gh` for GitHub auth, `/proc` for working directories. gum stores no credentials. |
 
-### 1. CLI Layer (`cmd/`)
+## System context
 
-- **`root.go`**: Main command setup and global flags
-- **`projects.go`**: Project discovery and listing with hybrid auto-discovery
-- **`dirs.go`**: Directory usage tracking with frecency scoring
-- **`github.go`**: GitHub integration
-- **`clone.go`**: Repository cloning
-- **`version.go`**: Version information
-- **`frecency_demo.go`**: Frecency algorithm demonstration
+```mermaid
+flowchart LR
+    user([You, in a shell])
+    picker[fzf / tmux / shell fn]
+    cron[[cron]]
+    gum[gum CLI]
+    db[("gum.db (SQLite, WAL)")]
+    fs[("project roots: ~/projects, config.yaml")]
+    proc["/proc/*/cwd"]
+    git[git]
+    gh[gh CLI + GitHub API]
 
-### 2. Database Layer (`internal/database/`)
-
-- **`database.go`**: Connection management and schema initialization
-- **`operations.go`**: CRUD operations for all entities
-- **`schema.sql`**: Complete database schema definition
-- **`cache.go`**: Database-backed caching with TTL support
-- **`migration.go`**: JSON to SQLite migration utilities
-- **`integrity.go`**: Database integrity monitoring and verification
-- **`concurrency_test.go`**: Comprehensive concurrency testing
-
-### 3. Cache Layer (`internal/cache/`)
-
-- **`cache.go`**: File-based caching with TTL support
-- **Legacy**: JSON-based caching (being replaced by database)
-
-### 4. New Commands (`cmd/`)
-
-- **`projects_v2.go`**: Database-backed project listing with unified cache
-- **`migrate.go`**: Database migration management
-- **`integrity.go`**: Database integrity verification
-- **`stress_test.go`**: Concurrency stress testing
-
-## Data Flow
-
-```
-User Command → CLI Layer → Database Layer → SQLite
-                ↓
-            Cache Layer (legacy)
+    user --> picker --> gum
+    cron -->|--refresh, sync| gum
+    gum <--> db
+    gum -->|discover .git dirs| fs
+    gum -->|sample working dirs| proc
+    gum -->|remote, branch, fetch| git
+    gum -->|token, repo metadata| gh
 ```
 
-## Database Design
+## Read path vs write path
 
-### Entity Relationship
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as User / picker
+    participant C as cron
+    participant G as gum
+    participant D as gum.db
 
-```
-project_dirs (1) → (N) projects
-projects (1) → (N) similarity_cache
-dir_usage (standalone)
-github_repos (standalone)
-```
+    Note over C,D: write path (background)
+    C->>G: gum projects --refresh
+    G->>G: walk project roots, find .git (follows symlinks)
+    G->>D: upsert projects, project_dirs
+    C->>G: gum dirs --refresh
+    G->>G: read /proc/*/cwd under $HOME
+    G->>D: merge into dir_usage, recompute frecency
 
-### Key Design Decisions
-
-1. **SQLite Choice**: Zero-configuration, file-based, ACID compliant
-2. **WAL Mode**: Better concurrency for CLI tool usage
-3. **Foreign Keys**: Data integrity enforcement
-4. **Indexes**: Performance optimization for common queries
-5. **Triggers**: Automatic timestamp updates
-
-## XDG Compliance
-
-### Directory Usage
-
-- **Config**: `~/.config/` - User configuration files
-- **Cache**: `~/.cache/gum/` - Database and temporary data
-- **State**: `~/.local/state/gum/` - Runtime state (planned)
-
-### Environment Variables
-
-- `XDG_CONFIG_HOME`: Configuration directory
-- `XDG_CACHE_HOME`: Cache directory
-- `XDG_STATE_HOME`: State directory (future use)
-
-## Performance Optimizations
-
-### Caching Strategy
-
-- **Cron-Based Updates**: Background processes keep data fresh
-- **Instant Response**: Commands return database data immediately
-- **No TTL Delays**: No file system scans during normal operation
-- **Data Freshness**: Managed by scheduled cron jobs
-
-## Frecency Algorithm
-
-The frecency algorithm combines frequency and recency to provide intelligent directory ranking:
-
-### Algorithm Components
-
-#### Frequency Component
-- **Logarithmic Scaling**: `log(frequency + 1)` prevents high-frequency domination
-- **Diminishing Returns**: Doubling frequency doesn't double the score
-- **Prevents Inflation**: High-frequency directories don't dominate forever
-
-#### Recency Component (Multi-Tier Decay)
-- **Recent (0-1h)**: No decay (multiplier = 1.0)
-- **Today (1-24h)**: Mild decay (exp(-0.1 * hours))
-- **This Week (1-7d)**: Moderate decay (exp(-0.05 * hours) * 0.9)
-- **This Month (1-30d)**: Stronger decay (exp(-0.02 * hours) * 0.5)
-- **Older (30d+)**: Significant decay but never zero (min 1%)
-
-### Formula
-```
-score = log(frequency + 1) * recency_multiplier * 1000
+    Note over U,D: read path (interactive, no disk scan)
+    U->>G: gum projects --format fzf
+    G->>D: SELECT … ORDER BY path
+    D-->>G: rows
+    G-->>U: one project per line
 ```
 
-### Benefits
-- **Natural Aging**: Recent directories float to the top
-- **Frequency Balance**: High-frequency directories don't dominate forever
-- **Smooth Transitions**: No hard cutoffs or sudden changes
-- **Accessibility**: Minimum score ensures all directories remain accessible
+`gum dirs` is the one exception: it also samples `/proc` on every call,
+because "where are my shells right now" is cheap to read and is the signal
+that keeps the ranking honest.
 
-## Locate Integration
+## Components
 
-Gum integrates with the system locate database for fast file discovery:
-
-### Architecture
-- **LocateFinder**: Wraps locate command with database detection
-- **Hybrid Approach**: Uses locate for bulk discovery + file system for recent changes
-- **Smart Fallback**: Graceful degradation when locate is unavailable
-
-### Performance Benefits
-- **34x Speed Improvement**: 4.3s → 0.125s for large directories
-- **Database Detection**: Works with plocate, GNU locate, BSD locate
-- **Freshness Monitoring**: Warns users about stale databases
-
-### Implementation
-```go
-type LocateFinder struct {
-    available    bool
-    databasePath string
-    lastUpdated  time.Time
-}
-
-func (lf *LocateFinder) FindGitRepos(basePath string) ([]string, error)
-func (lf *LocateFinder) GetStatus() LocateStatus
+```
+main.go                  → cmd.Execute()
+cmd/                     Cobra commands; one file per command
+  projects.go            discovery + listing of Git repositories
+  dirs.go                /proc sampling, frecency ranking, legacy import
+  github.go              repo discovery via `gh`, JSON file cache
+  sync.go, update.go     GitHub metadata + `git fetch` across repos
+  clone.go               clone OWNER/REPO into a predictable path
+  migrate.go             one-off JSON-cache → SQLite migration, backup/restore
+  integrity.go           PRAGMA integrity_check, FK/orphan/duplicate checks
+  root.go                help text and `--crontab` generator
+  utils.go               XDG paths and config.yaml loading
+internal/database/       SQLite schema, CRUD, cache facade, migrator, integrity monitor
+internal/github/         GitHub REST client (token from `gh auth token`)
+internal/cache/          legacy TTL'd JSON file cache (still used by `gum github`)
+internal/locate/         locate/plocate wrapper (not yet wired into discovery)
 ```
 
-## GitHub Integration
+## Data model
 
-Gum integrates with GitHub API for rich repository metadata:
+All state lives in `$XDG_CACHE_HOME/gum/gum.db` (default `~/.cache/gum/gum.db`),
+opened in WAL mode with foreign keys on. Losing it costs nothing but a refresh.
 
-### Architecture
-- **GitHubClient**: Wraps GitHub API with authentication via gh CLI
-- **Metadata Sync**: Daily sync of repository metadata
-- **Smart Caching**: Database-backed caching with TTL management
-- **Cross-Org Access**: Discovers repositories across organizations
-
-### Performance Benefits
-- **Rich Metadata**: Topics, languages, activity metrics, timestamps
-- **Smart Sync**: Full, incremental, and metadata-only sync modes
-- **API Efficiency**: Batch processing with rate limit compliance
-- **Offline Access**: Cached data available without network
-
-### Implementation
-```go
-type GitHubClient struct {
-    token      string
-    httpClient *http.Client
-    rateLimiter *RateLimiter
-}
-
-type GitHubMetadata struct {
-    Name        string    `json:"name"`
-    FullName    string    `json:"full_name"`
-    Description string    `json:"description"`
-    Topics      []string  `json:"topics"`
-    Language    string    `json:"language"`
-    StarCount   int       `json:"stargazers_count"`
-    ForkCount   int       `json:"forks_count"`
-    LastPushed  time.Time `json:"pushed_at"`
-}
-
-func (gc *GitHubClient) DiscoverAllRepositories() ([]*GitHubMetadata, error)
-func (gc *GitHubClient) GetRepositoryMetadata(owner, repo string) (*GitHubMetadata, error)
+```mermaid
+erDiagram
+    project_dirs ||--o{ projects : contains
+    github_repos |o--o{ projects : "linked by remote"
+    projects ||--o{ similarity_cache : scores
+    project_dirs {
+        text path UK
+        int git_count
+        timestamp last_scanned
+    }
+    projects {
+        text path UK
+        text name
+        text remote_url
+        text branch
+        int github_repo_id FK
+    }
+    github_repos {
+        text full_name UK
+        bool is_private
+        text description
+    }
+    dir_usage {
+        text path UK
+        int frequency
+        timestamp last_seen
+    }
+    github_metadata {
+        text full_name UK
+        json topics
+        text language
+        int star_count
+        timestamp pushed_at
+    }
+    github_sync_status {
+        int id PK
+        text sync_type
+        text status
+    }
 ```
 
-### Database Optimizations
+The core tables are created by `internal/database/database.go`;
+`github_metadata` and `github_sync_status` are created by `gum sync`.
+Schema changes (such as `projects.github_repo_id`) are applied in place by
+`runMigrations` at open time. Frecency scores are computed at read time,
+not stored.
 
-- **Indexes**: All frequently queried columns
-- **Batch Operations**: Bulk inserts/updates
-- **Similarity Cache**: Pre-computed similarity scores
-- **WAL Mode**: Better concurrency
+## Project discovery
 
-## Migration Strategy
+Project roots come from, in order:
 
-### From Legacy Files
+1. `~/.config/gum/config.yaml` → `projects: [~/projects, ~/work, …]`
+2. Auto-discovery: `~/projects`, `~/code` and any `~/projects-*`
 
-1. **`projects-dirs.list`** → `project_dirs` table
-2. **JSON cache files** → Database tables
-3. **Shell scripts** → Go commands
+Each root is walked for `.git` directories. Symlinked roots and symlinked
+repositories are resolved, so a repo reachable by two paths is listed once.
+For each repo gum asks `git` for the `origin` remote and the current branch.
 
-### Backward Compatibility
+## Directory frecency
 
-- Automatic migration of existing files
-- Graceful fallback to legacy behavior
-- Clear deprecation warnings
+`gum dirs` ranks directories by *frecency*, a blend of how often and how
+recently a shell or process was sitting in them.
 
-## Security Considerations
+```
+score = ln(frequency + 1) × recency × 1000
+```
 
-### Database Security
+| Age of last sighting | recency multiplier |
+|---|---|
+| < 1 hour | 1.0 |
+| < 1 day | e^(−0.1·(h−1)) |
+| < 1 week | 0.9·e^(−0.05·(h−24)) |
+| < 30 days | 0.5·e^(−0.02·(h−168)) |
+| older | 0.1·e^(−0.01·(h−720)), floored at 0.01 |
 
-- **File Permissions**: Database file restricted to user
-- **SQL Injection**: Parameterized queries only
-- **Path Validation**: Sanitized file paths
+The log keeps a directory you sat in all month from burying today's work;
+the floor keeps old directories reachable. `gum dirs --demo` prints the
+curve. The implementation is `calculateFrecencyScore` in `cmd/dirs.go`.
 
-### XDG Security
+## GitHub and cloning
 
-- **Isolation**: User-specific directories
-- **Permissions**: Proper file/directory permissions
-- **Environment**: Respects XDG environment variables
+* **Auth** is borrowed from the GitHub CLI (`gh auth token`); gum never
+  stores a token.
+* **`gum github --refresh`** lists your repositories via `gh repo list`
+  (currently capped at 100) into a JSON cache.
+* **`gum sync`** pulls richer metadata (topics, languages, stars, push time)
+  through the REST API and runs a bounded-parallel `git fetch --all --prune`
+  (20 at a time) over local repos. Modes: `full`, `incremental`, `metadata`, `repos`.
+* **`gum clone OWNER/REPO`** puts your own repos at `~/OWNER/REPO` and
+  everyone else's at `~/projects/OWNER/REPO`, so paths are predictable
+  without configuration. `--suggest` shows the choice without cloning.
 
-## Error Handling
+## Concurrency and integrity
 
-### Database Errors
+Cron jobs and interactive calls can overlap. SQLite WAL gives concurrent
+readers with a single writer; writes are short upserts inside transactions.
+`gum integrity` runs `PRAGMA integrity_check`, foreign-key, orphan and
+duplicate checks. Details: [architecture/concurrency.md](architecture/concurrency.md).
 
-- **Connection Issues**: Graceful degradation
-- **Schema Errors**: Automatic migration
-- **Corruption**: Recreate database
+## Platform notes
 
-### CLI Errors
+* `gum dirs` reads `/proc/<pid>/cwd`, so live sampling is **Linux-only**.
+  On other systems it still ranks the history already in the database.
+* The SQLite driver (`mattn/go-sqlite3`) uses cgo; builds need a C compiler.
 
-- **Validation**: Input validation and sanitization
-- **User Feedback**: Clear error messages
-- **Recovery**: Automatic retry mechanisms
+## Known debt
 
-## Testing Strategy
+Kept here so the next change starts from the truth:
 
-### Unit Tests
+* **Two GitHub stores.** `gum github` uses the legacy JSON cache
+  (`internal/cache`) while `gum sync` writes `github_metadata` in SQLite.
+  These should converge on the database.
+* **`gum sync` opens its own connection** and creates its own tables rather
+  than going through `internal/database`.
+* **`internal/locate` is not wired in.** It can find `.git` dirs via
+  `plocate`/`mlocate` but discovery still walks the filesystem.
+* **`--with-github`** on `gum projects` is accepted but not yet populated.
 
-- **Database Operations**: CRUD operations
-- **CLI Commands**: Command execution
-- **Cache Layer**: TTL and persistence
+## Further reading
 
-### Integration Tests
-
-- **End-to-End**: Full command execution
-- **Database**: Schema and data integrity
-- **Migration**: Legacy file migration
-
-## Future Enhancements
-
-### Planned Features
-
-1. **Full-Text Search**: SQLite FTS integration
-2. **Backup/Restore**: Database export/import
-3. **Multi-Machine Sync**: Cross-device synchronization
-4. **Plugin System**: Extensible command system
-5. **Web Interface**: Optional web UI
-
-### Performance Improvements
-
-1. **Connection Pooling**: Database connection management
-2. **Query Optimization**: Advanced indexing strategies
-3. **Compression**: Database compression
-4. **Replication**: Read replicas for large datasets
-
-## Development Guidelines
-
-### Code Organization
-
-- **Packages**: Clear separation of concerns
-- **Interfaces**: Dependency injection ready
-- **Error Handling**: Consistent error patterns
-- **Logging**: Structured logging throughout
-
-### Database Guidelines
-
-- **Migrations**: Version-controlled schema changes
-- **Indexes**: Performance-first indexing
-- **Queries**: Parameterized queries only
-- **Transactions**: Proper transaction management
-
-### CLI Guidelines
-
-- **Commands**: Single responsibility principle
-- **Flags**: Consistent flag naming
-- **Output**: Structured output formats
-- **Help**: Comprehensive help text
+* [ADR-0001: remove TTL-based cache invalidation](adr/0001-remove-ttl-based-cache-invalidation.md)
+* [Concurrency and data integrity](architecture/concurrency.md)
+* [Database reference](database.md)
+* [Command reference](reference/commands.md)

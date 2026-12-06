@@ -124,8 +124,7 @@ TTL-based cache invalidation creates several issues:
 
 - [Product Vision](../README.md#product-vision)
 - [Architecture Documentation](../architecture.md)
-- [Caching Strategy](../caching-strategy.md)
-- [BDD Tests](../bdd/project-discovery.feature)
+- [Architecture](../architecture.md)
 
 ---
 

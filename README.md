@@ -1,275 +1,134 @@
-# Gum
+# gum
 
-A modern Go-based CLI tool for managing Git projects and directories, replacing legacy shell scripts with better performance and native database storage.
+[![ci](https://github.com/shalomb/gum/actions/workflows/ci.yml/badge.svg)](https://github.com/shalomb/gum/actions/workflows/ci.yml)
+[![Go Reference](https://pkg.go.dev/badge/github.com/shalomb/gum.svg)](https://pkg.go.dev/github.com/shalomb/gum)
+[![Go Report Card](https://goreportcard.com/badge/github.com/shalomb/gum)](https://goreportcard.com/report/github.com/shalomb/gum)
 
-## Features
+**Your Git projects and working directories, indexed, ranked and ready for `fzf`.**
 
-- **Project Discovery**: Automatically scan and catalog Git repositories
-- **Locate Integration**: 34x faster discovery using system locate database
-- **GitHub Sync**: Daily sync of repository metadata (topics, languages, activity)
-- **Directory Management**: Track frequently accessed directories
-- **GitHub Integration**: Discover and manage GitHub repositories
-- **Database Storage**: SQLite-based persistent storage with XDG compliance
-- **Performance**: Fast, native Go implementation with intelligent caching
+gum keeps a small SQLite index of the repositories you own and the
+directories you actually work in, so shell pickers can jump to them in
+milliseconds. Discovery runs in the background; the interactive path never
+scans the disk.
 
-## Performance
-
-Gum delivers exceptional performance through multiple optimization strategies:
-
-### Locate Integration
-- **34x Speed Improvement**: Project discovery in 0.125s vs 4.3s with file system scanning
-- **Automatic Detection**: Works with plocate, GNU locate, and BSD locate
-- **Smart Fallback**: Graceful degradation when locate is unavailable
-- **Database Monitoring**: Warns users about stale locate databases
-
-### Technical Optimizations
-- **Native Go**: Compiled binary with no runtime dependencies
-- **Cron-Based Updates**: Background processes keep data fresh without user delays
-- **Database Optimization**: SQLite with WAL mode for concurrent access
-- **Parallel Processing**: Concurrent directory scanning
-- **Hybrid Approach**: Combines locate bulk discovery with file system accuracy
-- **Instant Response**: Always returns cached data immediately
-
-## Installation
-
-### Prerequisites
-
-- **Go 1.21+**: Required for building from source
-- **SQLite3**: Required for database operations (usually pre-installed on most systems)
-
-### Quick Install
-
-```bash
-git clone https://github.com/shalomb/gum.git
-cd gum
-make install
-
-# Verify installation
-gum version
+```console
+$ gum projects --format simple | fzf        # pick a repo
+$ gum dirs --format simple | head -5        # where you've been working, by frecency
+~/projects/shalomb/gum
+~/projects/shalomb/dotfiles
+~/projects/acme/platform-api
+~/notes
+~/Downloads
+$ gum clone kubernetes/kubectl              # → ~/projects/kubernetes/kubectl
 ```
 
-This automatically:
-- Builds gum from source
-- Installs to `~/.local/bin/gum` (user location)
-- Sets proper permissions
-- Provides PATH configuration guidance
+## Why
 
-### Alternative Installation Methods
+I replaced a pile of `find ~ -name .git` shell scripts that took seconds on
+every keypress. gum splits the work: **cron writes, you read.**
 
-**User Installation (Recommended)**
+* **Instant reads.** `gum projects` is a `SELECT` against a local database,
+  not a filesystem walk ([ADR-0001](docs/adr/0001-remove-ttl-based-cache-invalidation.md)).
+* **Frecency, from real usage.** `gum dirs` samples the working directories
+  of running processes and ranks them by how often *and* how recently you
+  were there. No shell hooks to install.
+* **Picker-friendly.** Every list speaks `--format default|simple|fzf|json`.
+* **Predictable clones.** `gum clone OWNER/REPO` always lands in the same
+  place, so your muscle memory and your tmux sessions agree.
+* **No secrets.** GitHub access is borrowed from the `gh` CLI.
+
+## Install
+
+Requires Go 1.21+ and a C compiler (the SQLite driver uses cgo).
+
 ```bash
-make install-user
-# Creates ~/.local/bin if needed
-# No sudo required
+go install github.com/shalomb/gum@latest
 ```
 
-**System Installation**
+or from a checkout:
+
 ```bash
-make install
-# Tries user location first, falls back to system
-# May require sudo for system-wide installation
+git clone https://github.com/shalomb/gum && cd gum
+make install-user      # builds and copies to ~/.local/bin/gum
 ```
 
-**Manual Installation**
-```bash
-make build
-cp gum ~/.local/bin/
-chmod +x ~/.local/bin/gum
-```
+Optional: [`gh`](https://cli.github.com/) for GitHub features, `fzf` for picking.
 
-### PATH Configuration
-
-If `~/.local/bin` is not in your PATH, add this to your shell profile:
+## Quick start
 
 ```bash
-export PATH="$HOME/.local/bin:$PATH"
-```
+# 1. Tell gum where your projects live (optional; defaults to ~/projects, ~/code, ~/projects-*)
+mkdir -p ~/.config/gum
+cat > ~/.config/gum/config.yaml <<'EOF'
+projects:
+  - ~/projects
+  - ~/work
+EOF
 
-### Dependencies
-
-Gum uses SQLite3 for persistent storage. The database is stored in:
-- **Location**: `~/.cache/gum/gum.db` (XDG compliant)
-- **Driver**: `github.com/mattn/go-sqlite3`
-
-## Usage
-
-### Project Management
-
-```bash
-# List all discovered Git projects
-gum projects
-
-# List projects with different output formats
-gum projects --format json
-gum projects --format fzf
-gum projects --format simple
-
-# Force refresh project cache
+# 2. Build the index once
 gum projects --refresh
 
-# Clear project cache
-gum projects --clear-cache
+# 3. Keep it warm in the background
+gum --crontab          # prints a suggested crontab; review, then `crontab -e`
+
+# 4. Wire it into your shell
+p() { cd "$(gum projects --format simple | fzf)" || return; }
+d() { cd "$(gum dirs --format simple | fzf)" || return; }
 ```
 
-### Directory Management
+## Commands
 
-```bash
-# List frequently accessed directories
-gum dirs
+| Command | What it does |
+|---|---|
+| `gum projects` | List Git repositories under your project roots (`--refresh` to rescan) |
+| `gum dirs` | Rank directories by frecency (`--demo` shows the scoring curve) |
+| `gum github` | List your GitHub repositories via `gh` (`--refresh`, `--list`, `--clear`) |
+| `gum clone OWNER/REPO` | Clone to `~/OWNER/REPO` (yours) or `~/projects/OWNER/REPO` (others); `--suggest` to preview |
+| `gum sync` | Sync GitHub metadata and `git fetch` local repos (`--type full|incremental|metadata|repos`, `--dry-run`) |
+| `gum integrity` | Check the database for corruption, orphans and duplicates |
+| `gum version` | Build information |
 
-# List directories with verbose output
-gum dirs --verbose
+Full flags: [docs/reference/commands.md](docs/reference/commands.md) (generated from `--help`).
 
-# Force refresh directory cache
-gum dirs --refresh
+## How it works
+
+```mermaid
+flowchart LR
+    cron[[cron]] -->|--refresh, sync| gum
+    you([shell / fzf]) --> gum
+    gum <--> db[("~/.cache/gum/gum.db")]
+    gum --> roots[("project roots")]
+    gum --> proc["/proc/*/cwd"]
+    gum --> gh[gh / GitHub API]
 ```
 
-### GitHub Integration
+Read the [architecture overview](docs/architecture.md) for the data model,
+the frecency formula and the known rough edges.
 
-```bash
-# List GitHub repositories
-gum github
+## Files
 
-# Clone a GitHub repository
-gum clone <repository-url>
-```
+| Path | Purpose |
+|---|---|
+| `$XDG_CONFIG_HOME/gum/config.yaml` | Project roots (optional) |
+| `$XDG_CACHE_HOME/gum/gum.db` | The index; safe to delete, rebuilt on `--refresh` |
 
-## Configuration
+## Platform support
 
-### Project Directories
-
-Gum automatically discovers project directories by scanning:
-- `~/projects/` (default)
-- `~/projects-*` (glob pattern)
-- `~/code/` (default)
-
-### Database Schema
-
-Gum uses SQLite with the following main tables:
-- **`projects`**: Git repositories found in project directories
-- **`project_dirs`**: Directories that contain projects
-- **`github_repos`**: Repositories discovered via GitHub API
-- **`dir_usage`**: Directory usage tracking for frequency scoring
-
-See `internal/database/schema.sql` for the complete schema.
-
-### XDG Compliance
-
-Gum follows XDG Base Directory specification:
-- **Config**: `~/.config/` (for configuration files)
-- **Cache**: `~/.cache/gum/` (for database and temporary data)
-- **State**: `~/.local/state/gum/` (for runtime state, planned)
-
-### Cron Job Setup
-
-For optimal performance, set up cron jobs to keep data fresh:
-
-```bash
-# Add to crontab (crontab -e)
-0 */6 * * * gum projects --refresh  # Refresh projects every 6 hours
-0 * * * * gum dirs --refresh        # Refresh directories every hour
-```
-
-This ensures data is always fresh without impacting user response times.
+Linux is the primary target. Live directory sampling in `gum dirs` reads
+`/proc`, so on macOS it ranks only previously recorded history; everything
+else works.
 
 ## Development
 
-### Building
-
 ```bash
-go build -o gum
+make lint          # gofmt + go vet
+make test          # unit tests
+make test-race     # unit tests with the race detector
+make docs          # regenerate the command reference
 ```
 
-### Testing
-
-```bash
-go test ./...
-```
-
-### Database Operations
-
-The database is automatically initialized on first run. You can inspect it directly:
-
-```bash
-sqlite3 ~/.cache/gum/gum.db
-```
-
-## Troubleshooting
-
-### Installation Issues
-
-**Command not found**
-```bash
-# Check if gum is installed
-which gum
-
-# If not found, check PATH
-echo $PATH | grep -q ".local/bin" || echo "~/.local/bin not in PATH"
-
-# Add to PATH if needed
-export PATH="$HOME/.local/bin:$PATH"
-```
-
-**Permission denied**
-```bash
-# Check permissions
-ls -la ~/.local/bin/gum
-
-# Fix permissions if needed
-chmod +x ~/.local/bin/gum
-```
-
-**SQLite not found**
-```bash
-# Install SQLite3
-sudo apt-get install sqlite3  # Ubuntu/Debian
-brew install sqlite3          # macOS
-```
-
-### First Run Issues
-
-**No projects found**
-```bash
-# Check if directories exist
-ls -la ~/projects ~/code ~/dev
-
-# Force refresh discovery
-gum projects --refresh
-```
-
-**Config generation issues**
-```bash
-# Check config directory
-ls -la ~/.config/gum/
-
-# Manually create if needed
-mkdir -p ~/.config/gum
-```
-
-## Migration from Legacy Scripts
-
-Gum replaces the following legacy shell scripts:
-- `projects-list` → `gum projects`
-- `cwds-list` → `gum dirs`
-
-The tool automatically migrates existing `~/.config/projects-dirs.list` configuration.
+See [docs/](docs/README.md) for the guides, reference and design records.
 
 ## License
 
-See [LICENSE](LICENSE) file for details.
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Add tests if applicable
-5. Submit a pull request
-
-## Architecture
-
-- **CLI**: Cobra-based command structure
-- **Database**: SQLite with WAL mode for concurrency
-- **Caching**: Intelligent TTL-based caching system
-- **XDG**: Full XDG Base Directory compliance
-- **Performance**: Native Go with optimized database queries
+See [LICENSE](LICENSE).

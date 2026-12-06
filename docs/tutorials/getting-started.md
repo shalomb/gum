@@ -128,9 +128,9 @@ gum dirs --refresh             # Force refresh with current processes
 ```
 
 ### Search Projects
+gum leaves searching to your picker:
 ```bash
-gum projects --search "api"    # Find projects containing "api"
-gum projects --similar "web"   # Find projects similar to "web"
+cd "$(gum projects --format simple | fzf --query api)"
 ```
 
 ### Refresh Cache
@@ -143,12 +143,6 @@ gum dirs --refresh             # Force refresh of directory tracking
 ```bash
 gum --crontab                  # Generate ideal crontab configuration
 # Copy the output to your crontab: crontab -e
-```
-
-### Performance Optimization
-```bash
-gum projects --verbose          # Show locate database usage
-# Automatically uses locate for 34x faster discovery when available
 ```
 
 ### Version Information
@@ -218,6 +212,6 @@ mkdir -p ~/.config/gum
 
 ## Next Steps
 
-- [Learn about configuration](how-to-guides/configuration.md)
-- [Explore advanced features](how-to-guides/advanced-usage.md)
-- [Understand the architecture](explanation/architecture.md)
+- [Learn about configuration](../how-to-guides/configuration.md)
+- [Command reference](../reference/commands.md)
+- [Understand the architecture](../architecture.md)

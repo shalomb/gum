@@ -68,7 +68,7 @@ gum projects | wc -l  # Should be consistent
 # Run different operations concurrently
 gum projects --refresh &
 gum sync &
-gum projects-v2 --verbose &
+gum projects --verbose &
 wait
 
 # Check integrity
@@ -86,10 +86,10 @@ Gum provides comprehensive integrity verification:
 gum integrity
 
 # Verify cache consistency
-gum projects-v2 --verbose
+gum projects --verbose
 
 # Run concurrency tests
-./test_manual_concurrency.sh
+go test -race ./internal/database -run 'Concurrent|Integrity|Consistency' -v
 ```
 
 ### Integrity Check Components
@@ -145,10 +145,10 @@ Our comprehensive testing verified:
 gum integrity
 
 # Verify cache state
-gum projects-v2 --verbose
+gum projects --verbose
 
 # Test concurrency
-./test_manual_concurrency.sh
+go test -race ./internal/database -run 'Concurrent|Integrity|Consistency' -v
 
 # Check database locks
 sqlite3 ~/.cache/gum/gum.db "PRAGMA database_list;"
@@ -187,13 +187,13 @@ The gum database layer is **production-ready** for concurrent operations:
 
 ```bash
 # Run all concurrency tests
-./test_manual_concurrency.sh
+go test -race ./internal/database -run 'Concurrent|Integrity|Consistency' -v
 
 # Run specific integrity checks
 gum integrity
 
 # Test cache consistency
-gum projects-v2 | wc -l && gum projects-v2 | wc -l
+gum projects | wc -l && gum projects | wc -l
 ```
 
 ### Manual Testing
@@ -202,7 +202,7 @@ gum projects-v2 | wc -l && gum projects-v2 | wc -l
 # Test concurrent operations
 gum projects --refresh &
 gum sync &
-gum projects-v2 --verbose &
+gum projects --verbose &
 wait
 
 # Verify results
