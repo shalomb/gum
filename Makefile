@@ -17,7 +17,7 @@ RUN_ARGS          := $(wordlist 2,$(words $(MAKECMDGOALS)),$(MAKECMDGOALS))
 # ...and turn them into do-nothing targets
 $(eval $(RUN_ARGS):;@:)
 
-.PHONY: build install install-user lint test test-unit test-integration test-coverage test-clean
+.PHONY: build docs install install-user lint test test-unit test-integration test-coverage test-clean
 
 build: build-env
 	go mod tidy
@@ -64,6 +64,10 @@ install-user: build
 
 build-env:
 	go mod download
+
+# Regenerate docs/reference/commands.md from --help
+docs: build
+	./scripts/gen-command-reference.sh ./gum
 
 # Static checks (also run in CI)
 lint:
