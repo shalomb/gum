@@ -64,7 +64,7 @@ func (d *Database) GetProjects(sortBySimilarity bool, targetPath string) ([]*Pro
 	}
 	defer rows.Close()
 	
-	var projects []*Project
+	projects := []*Project{}
 	for rows.Next() {
 		var p Project
 		var githubRepoID sql.NullInt64
@@ -115,7 +115,7 @@ func (d *Database) GetProjectDirs() ([]*ProjectDir, error) {
 	}
 	defer rows.Close()
 	
-	var dirs []*ProjectDir
+	dirs := []*ProjectDir{}
 	for rows.Next() {
 		var d ProjectDir
 		err := rows.Scan(&d.ID, &d.Path, &d.LastScanned, &d.GitCount, 
@@ -262,7 +262,7 @@ func (d *Database) GetSimilarProjects(targetPath string, limit int) ([]*Project,
 	}
 	defer rows.Close()
 	
-	var projects []*Project
+	projects := []*Project{}
 	for rows.Next() {
 		var p Project
 		var githubRepoID sql.NullInt64
