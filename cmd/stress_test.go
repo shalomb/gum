@@ -9,8 +9,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/spf13/cobra"
 	"github.com/shalomb/gum/internal/database"
+	"github.com/spf13/cobra"
 )
 
 var (
@@ -84,11 +84,11 @@ func runStressTest() {
 func runConcurrentOperations(db *database.Database, tracker *database.ConcurrentOperationTracker) StressTestResults {
 	var wg sync.WaitGroup
 	results := StressTestResults{
-		Workers:     stressWorkers,
-		StartTime:   time.Now(),
-		Operations:  make([]OperationResult, 0, stressWorkers*100),
-		Errors:      make([]error, 0),
-		mu:          sync.Mutex{},
+		Workers:    stressWorkers,
+		StartTime:  time.Now(),
+		Operations: make([]OperationResult, 0, stressWorkers*100),
+		Errors:     make([]error, 0),
+		mu:         sync.Mutex{},
 	}
 
 	// Start workers
@@ -128,36 +128,36 @@ func runWorker(db *database.Database, tracker *database.ConcurrentOperationTrack
 
 		// Choose random operation
 		opType := chooseRandomOperation()
-		
+
 		// Track operation
 		tracker.StartOperation(opType)
 		opStart := time.Now()
-		
+
 		// Execute operation
 		err := executeOperation(db, opType, workerID, operationCount)
 		success := err == nil
-		
+
 		// Track completion
 		tracker.EndOperation(opType, success)
-		
+
 		// Record result
 		results.mu.Lock()
 		results.Operations = append(results.Operations, OperationResult{
-			WorkerID:    workerID,
-			Operation:   opType,
-			Duration:    time.Since(opStart),
-			Success:     success,
-			Error:       err,
-			Timestamp:   time.Now(),
+			WorkerID:  workerID,
+			Operation: opType,
+			Duration:  time.Since(opStart),
+			Success:   success,
+			Error:     err,
+			Timestamp: time.Now(),
 		})
-		
+
 		if !success {
 			results.Errors = append(results.Errors, err)
 		}
 		results.mu.Unlock()
-		
+
 		operationCount++
-		
+
 		// Small delay to prevent overwhelming the system
 		time.Sleep(1 * time.Millisecond)
 	}
@@ -173,7 +173,7 @@ func chooseRandomOperation() string {
 		"cache_set",
 		"refresh_cache",
 	}
-	
+
 	// Simple pseudo-random selection
 	now := time.Now().UnixNano()
 	return operations[now%int64(len(operations))]
@@ -184,7 +184,7 @@ func executeOperation(db *database.Database, opType string, workerID, opCount in
 	case "read_projects":
 		_, err := db.GetProjects(false, "")
 		return err
-		
+
 	case "write_project":
 		project := &database.Project{
 			Path:      fmt.Sprintf("~/stress-test-%d-%d", workerID, opCount),
@@ -193,11 +193,11 @@ func executeOperation(db *database.Database, opType string, workerID, opCount in
 			Branch:    "main",
 		}
 		return db.UpsertProject(project)
-		
+
 	case "read_project_dirs":
 		_, err := db.GetProjectDirs()
 		return err
-		
+
 	case "write_project_dir":
 		dir := &database.ProjectDir{
 			Path:        fmt.Sprintf("~/stress-dir-%d-%d", workerID, opCount),
@@ -205,12 +205,12 @@ func executeOperation(db *database.Database, opType string, workerID, opCount in
 			GitCount:    1,
 		}
 		return db.UpsertProjectDir(dir)
-		
+
 	case "cache_get":
 		cache := database.NewDatabaseCache(db)
 		_, err := cache.GetProjects()
 		return err
-		
+
 	case "cache_set":
 		cache := database.NewDatabaseCache(db)
 		projects := []*database.Project{
@@ -221,11 +221,11 @@ func executeOperation(db *database.Database, opType string, workerID, opCount in
 			},
 		}
 		return cache.SetProjects(projects)
-		
+
 	case "refresh_cache":
 		cache := database.NewDatabaseCache(db)
 		return cache.ClearCache("projects")
-		
+
 	default:
 		return fmt.Errorf("unknown operation: %s", opType)
 	}
@@ -266,12 +266,12 @@ func printStressTestResults(results StressTestResults, duration time.Duration, i
 	fmt.Printf("=====================\n")
 	operationCounts := make(map[string]int)
 	operationDurations := make(map[string]time.Duration)
-	
+
 	for _, op := range results.Operations {
 		operationCounts[op.Operation]++
 		operationDurations[op.Operation] += op.Duration
 	}
-	
+
 	for op, count := range operationCounts {
 		avgDuration := operationDurations[op] / time.Duration(count)
 		fmt.Printf("%-20s: %d operations, avg %v\n", op, count, avgDuration)
@@ -307,7 +307,7 @@ func printStressTestResults(results StressTestResults, duration time.Duration, i
 		for _, err := range results.Errors {
 			errorCounts[err.Error()]++
 		}
-		
+
 		for errMsg, count := range errorCounts {
 			fmt.Printf("%-50s: %d\n", errMsg, count)
 		}

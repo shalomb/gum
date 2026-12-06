@@ -34,7 +34,7 @@ Use --verbose for additional runtime details.`,
 
 func init() {
 	rootCmd.AddCommand(versionCmd)
-	
+
 	// Add verbose flag to version command
 	versionCmd.Flags().BoolVarP(&verboseMode, "verbose", "v", false, "Show verbose runtime information")
 }
@@ -45,7 +45,7 @@ func showVersion() {
 	fmt.Printf("  Build date: %s\n", BuildDate)
 	fmt.Printf("  Go version: %s\n", GoVersion)
 	fmt.Printf("  OS/Arch: %s/%s\n", runtime.GOOS, runtime.GOARCH)
-	
+
 	// Show runtime info if verbose
 	if verboseMode {
 		fmt.Printf("  Runtime: %s\n", runtime.Version())

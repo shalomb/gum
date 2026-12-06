@@ -11,7 +11,7 @@ func TestMigrationFromJSON(t *testing.T) {
 	// Create temporary database
 	tempDir := t.TempDir()
 	dbPath := filepath.Join(tempDir, "test.db")
-	
+
 	db, err := NewWithPath(dbPath)
 	if err != nil {
 		t.Fatalf("Failed to create database: %v", err)
@@ -111,7 +111,7 @@ func TestLinkGitHubRepositories(t *testing.T) {
 	// Create temporary database
 	tempDir := t.TempDir()
 	dbPath := filepath.Join(tempDir, "test.db")
-	
+
 	db, err := NewWithPath(dbPath)
 	if err != nil {
 		t.Fatalf("Failed to create database: %v", err)
@@ -127,7 +127,7 @@ func TestLinkGitHubRepositories(t *testing.T) {
 	}
 	project2 := &Project{
 		Path:      "~/another-project",
-		Name:      "another-project", 
+		Name:      "another-project",
 		RemoteURL: "https://github.com/user/another-project.git",
 		Branch:    "develop",
 	}
@@ -150,7 +150,7 @@ func TestLinkGitHubRepositories(t *testing.T) {
 	}
 	githubRepo2 := &GitHubRepo{
 		Name:     "another-project",
-		FullName: "user/another-project", 
+		FullName: "user/another-project",
 		CloneURL: "https://github.com/user/another-project.git",
 	}
 
@@ -203,7 +203,7 @@ func TestCacheConsistency(t *testing.T) {
 	// Create temporary database
 	tempDir := t.TempDir()
 	dbPath := filepath.Join(tempDir, "test.db")
-	
+
 	db, err := NewWithPath(dbPath)
 	if err != nil {
 		t.Fatalf("Failed to create database: %v", err)
@@ -225,7 +225,7 @@ func TestCacheConsistency(t *testing.T) {
 
 	// Test cache consistency
 	cache := NewDatabaseCache(db)
-	
+
 	// First call should populate cache
 	projects1, err := cache.GetProjects()
 	if err != nil {
@@ -256,7 +256,7 @@ func TestConcurrentAccess(t *testing.T) {
 	// Create temporary database
 	tempDir := t.TempDir()
 	dbPath := filepath.Join(tempDir, "test.db")
-	
+
 	db, err := NewWithPath(dbPath)
 	if err != nil {
 		t.Fatalf("Failed to create database: %v", err)
@@ -265,7 +265,7 @@ func TestConcurrentAccess(t *testing.T) {
 
 	// Test concurrent reads and writes
 	done := make(chan bool, 10)
-	
+
 	// Start 5 readers
 	for i := 0; i < 5; i++ {
 		go func() {

@@ -31,27 +31,27 @@ func NewWithPath(dbPath string) (*Database, error) {
 	if err := os.MkdirAll(filepath.Dir(dbPath), 0755); err != nil {
 		return nil, fmt.Errorf("failed to create database directory: %w", err)
 	}
-	
+
 	db, err := sql.Open("sqlite3", dbPath+"?_journal_mode=WAL&_synchronous=NORMAL")
 	if err != nil {
 		return nil, fmt.Errorf("failed to open database: %w", err)
 	}
-	
+
 	// Enable foreign keys
 	if _, err := db.Exec("PRAGMA foreign_keys = ON"); err != nil {
 		return nil, fmt.Errorf("failed to enable foreign keys: %w", err)
 	}
-	
+
 	// Initialize schema
 	if err := initSchema(db); err != nil {
 		return nil, fmt.Errorf("failed to initialize schema: %w", err)
 	}
-	
+
 	// Run schema migrations
 	if err := runMigrations(db); err != nil {
 		return nil, fmt.Errorf("failed to run migrations: %w", err)
 	}
-	
+
 	return &Database{db: db, dbPath: dbPath}, nil
 }
 
@@ -161,7 +161,7 @@ func initSchema(db *sql.DB) error {
 	CREATE INDEX IF NOT EXISTS idx_similarity_target ON similarity_cache(target_type, target_id);
 	CREATE INDEX IF NOT EXISTS idx_similarity_score ON similarity_cache(similarity_score);
 	`
-	
+
 	_, err := db.Exec(schemaSQL)
 	return err
 }
@@ -174,7 +174,7 @@ func runMigrations(db *sql.DB) error {
 	if err != nil {
 		return err
 	}
-	
+
 	// If cache_metadata table doesn't exist, create it
 	if count == 0 {
 		createCacheMetadataSQL := `
@@ -190,20 +190,20 @@ func runMigrations(db *sql.DB) error {
 			CREATE INDEX IF NOT EXISTS idx_cache_metadata_key ON cache_metadata(cache_key);
 			CREATE INDEX IF NOT EXISTS idx_cache_metadata_updated ON cache_metadata(last_updated);
 		`
-		
+
 		_, err = db.Exec(createCacheMetadataSQL)
 		if err != nil {
 			return err
 		}
 	}
-	
+
 	// Check if github_repo_id column exists in projects table
 	var columnCount int
 	err = db.QueryRow("SELECT COUNT(*) FROM pragma_table_info('projects') WHERE name='github_repo_id'").Scan(&columnCount)
 	if err != nil {
 		return err
 	}
-	
+
 	// If github_repo_id column doesn't exist, add it
 	if columnCount == 0 {
 		_, err = db.Exec("ALTER TABLE projects ADD COLUMN github_repo_id INTEGER")
@@ -211,22 +211,22 @@ func runMigrations(db *sql.DB) error {
 			return err
 		}
 	}
-	
+
 	return nil
 }
 
 // Project represents a Git project
 type Project struct {
-	ID            int       `json:"id"`
-	Path          string    `json:"path"`
-	Name          string    `json:"name"`
-	RemoteURL     string    `json:"remote_url"`
-	Branch        string    `json:"branch"`
-	LastModified  time.Time `json:"last_modified"`
-	GitCount      int       `json:"git_count"`
-	GitHubRepoID  int64     `json:"github_repo_id"`
-	CreatedAt     time.Time `json:"created_at"`
-	UpdatedAt     time.Time `json:"updated_at"`
+	ID           int       `json:"id"`
+	Path         string    `json:"path"`
+	Name         string    `json:"name"`
+	RemoteURL    string    `json:"remote_url"`
+	Branch       string    `json:"branch"`
+	LastModified time.Time `json:"last_modified"`
+	GitCount     int       `json:"git_count"`
+	GitHubRepoID int64     `json:"github_repo_id"`
+	CreatedAt    time.Time `json:"created_at"`
+	UpdatedAt    time.Time `json:"updated_at"`
 }
 
 // ProjectDir represents a project directory

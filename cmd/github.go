@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/spf13/cobra"
 	"github.com/shalomb/gum/internal/cache"
+	"github.com/spf13/cobra"
 )
 
 // GitHubRepo represents a GitHub repository
@@ -58,7 +58,7 @@ The discovery includes:
 - Both public and private repositories`,
 	Run: func(cmd *cobra.Command, args []string) {
 		c := cache.New()
-		
+
 		if githubClear {
 			if err := c.Clear("github-repos"); err != nil {
 				fmt.Printf("Error clearing cache: %v\n", err)
@@ -67,11 +67,11 @@ The discovery includes:
 			fmt.Println("GitHub repositories cache cleared")
 			return
 		}
-		
+
 		if githubList {
 			var discovery GitHubDiscovery
 			if c.Get("github-repos", &discovery) {
-				fmt.Printf("Cached GitHub repositories (%d total, last updated: %s):\n", 
+				fmt.Printf("Cached GitHub repositories (%d total, last updated: %s):\n",
 					len(discovery.Repos), discovery.LastUpdate.Format("2006-01-02 15:04:05"))
 				for _, repo := range discovery.Repos {
 					visibility := "public"
@@ -85,25 +85,25 @@ The discovery includes:
 			}
 			return
 		}
-		
+
 		if githubRefresh {
 			repos := discoverGitHubRepos()
 			if len(repos) == 0 {
 				fmt.Println("No GitHub repositories found or gh CLI not authenticated")
 				return
 			}
-			
+
 			discovery := GitHubDiscovery{
 				Repos:      repos,
 				LastUpdate: time.Now(),
 				User:       getCurrentUser(),
 			}
-			
+
 			if err := c.Set("github-repos", discovery, 12*time.Hour); err != nil {
 				fmt.Printf("Error updating cache: %v\n", err)
 				return
 			}
-			
+
 			fmt.Printf("Discovered %d GitHub repositories and cached them\n", len(repos))
 			for _, repo := range repos[:min(5, len(repos))] {
 				fmt.Printf("  %s - %s\n", repo.FullName, repo.Description)
@@ -113,11 +113,11 @@ The discovery includes:
 			}
 			return
 		}
-		
+
 		// Default: show status
 		var discovery GitHubDiscovery
 		if c.Get("github-repos", &discovery) {
-			fmt.Printf("GitHub repositories cache is valid (%d repositories, user: %s)\n", 
+			fmt.Printf("GitHub repositories cache is valid (%d repositories, user: %s)\n",
 				len(discovery.Repos), discovery.User)
 			fmt.Println("Use --list to see details, --refresh to update, --clear to reset")
 		} else {
@@ -138,21 +138,21 @@ func init() {
 func discoverGitHubRepos() []GitHubRepo {
 	// Get user's repositories
 	userRepos := getReposFromGh("repo list --json name,nameWithOwner,description,url,sshUrl,updatedAt,isPrivate,isFork --limit 100")
-	
+
 	// Get organization repositories
 	orgRepos := getReposFromGh("repo list --json name,nameWithOwner,description,url,sshUrl,updatedAt,isPrivate,isFork --limit 100 --source")
-	
+
 	// Combine and deduplicate
 	allRepos := append(userRepos, orgRepos...)
 	uniqueRepos := deduplicateRepos(allRepos)
-	
+
 	// Sort by update time (most recent first)
 	sort.Slice(uniqueRepos, func(i, j int) bool {
 		timeI, _ := time.Parse(time.RFC3339, uniqueRepos[i].UpdatedAt)
 		timeJ, _ := time.Parse(time.RFC3339, uniqueRepos[j].UpdatedAt)
 		return timeI.After(timeJ)
 	})
-	
+
 	return uniqueRepos
 }
 
@@ -163,12 +163,12 @@ func getReposFromGh(command string) []GitHubRepo {
 	if err != nil {
 		return []GitHubRepo{}
 	}
-	
+
 	var repos []GitHubRepo
 	if err := json.Unmarshal(output, &repos); err != nil {
 		return []GitHubRepo{}
 	}
-	
+
 	return repos
 }
 
@@ -176,14 +176,14 @@ func getReposFromGh(command string) []GitHubRepo {
 func deduplicateRepos(repos []GitHubRepo) []GitHubRepo {
 	seen := make(map[string]bool)
 	var unique []GitHubRepo
-	
+
 	for _, repo := range repos {
 		if !seen[repo.FullName] {
 			seen[repo.FullName] = true
 			unique = append(unique, repo)
 		}
 	}
-	
+
 	return unique
 }
 

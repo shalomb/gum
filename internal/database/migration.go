@@ -270,7 +270,7 @@ func (m *Migrator) updateCacheMetadata(cacheKey string, lastUpdated time.Time) e
 // RollbackMigration restores JSON cache files from backup
 func (m *Migrator) RollbackMigration(cacheDir string) error {
 	backupDir := filepath.Join(cacheDir, "backup")
-	
+
 	// Restore projects.json
 	projectsBackup := filepath.Join(backupDir, "projects.json")
 	projectsFile := filepath.Join(cacheDir, "projects.json")
@@ -301,7 +301,7 @@ func (m *Migrator) RollbackMigration(cacheDir string) error {
 // clearDatabaseTables clears the migrated tables
 func (m *Migrator) clearDatabaseTables() error {
 	tables := []string{"projects", "project_dirs", "cache_metadata"}
-	
+
 	for _, table := range tables {
 		query := fmt.Sprintf("DELETE FROM %s", table)
 		if _, err := m.db.db.Exec(query); err != nil {
@@ -316,7 +316,7 @@ func (m *Migrator) clearDatabaseTables() error {
 func (m *Migrator) BackupDatabase(backupPath string) error {
 	// Get the current database path
 	dbPath := m.db.dbPath
-	
+
 	// Copy database file to backup location
 	sourceFile, err := os.Open(dbPath)
 	if err != nil {

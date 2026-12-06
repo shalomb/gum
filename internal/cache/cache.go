@@ -12,8 +12,8 @@ import (
 
 // CacheEntry represents a cached item with metadata
 type CacheEntry struct {
-	Data      interface{} `json:"data"`
-	Timestamp time.Time   `json:"timestamp"`
+	Data      interface{}   `json:"data"`
+	Timestamp time.Time     `json:"timestamp"`
 	TTL       time.Duration `json:"ttl"`
 }
 
@@ -33,33 +33,33 @@ func New() *Cache {
 // Get retrieves cached data if it exists and is not expired
 func (c *Cache) Get(key string, target interface{}) bool {
 	cacheFile := c.getCacheFile(key)
-	
+
 	data, err := os.ReadFile(cacheFile)
 	if err != nil {
 		return false
 	}
-	
+
 	var entry CacheEntry
 	if err := json.Unmarshal(data, &entry); err != nil {
 		return false
 	}
-	
+
 	// Check if cache is expired
 	if time.Since(entry.Timestamp) > entry.TTL {
 		os.Remove(cacheFile) // Clean up expired cache
 		return false
 	}
-	
+
 	// Unmarshal the actual data
 	dataBytes, err := json.Marshal(entry.Data)
 	if err != nil {
 		return false
 	}
-	
+
 	if err := json.Unmarshal(dataBytes, target); err != nil {
 		return false
 	}
-	
+
 	return true
 }
 
@@ -70,18 +70,18 @@ func (c *Cache) Set(key string, data interface{}, ttl time.Duration) error {
 		Timestamp: time.Now(),
 		TTL:       ttl,
 	}
-	
+
 	// Ensure cache directory exists
 	if err := os.MkdirAll(c.baseDir, 0755); err != nil {
 		return err
 	}
-	
+
 	cacheFile := c.getCacheFile(key)
 	dataBytes, err := json.Marshal(entry)
 	if err != nil {
 		return err
 	}
-	
+
 	return os.WriteFile(cacheFile, dataBytes, 0644)
 }
 
@@ -112,7 +112,7 @@ func getCacheDir() string {
 
 // Default TTL values
 const (
-	ProjectsCacheTTL = 5 * time.Minute  // Projects change less frequently
-	DirsCacheTTL     = 30 * time.Second // Directories change more frequently
-	ProjectDirsCacheTTL = 1 * time.Hour // Project directories change rarely
+	ProjectsCacheTTL    = 5 * time.Minute  // Projects change less frequently
+	DirsCacheTTL        = 30 * time.Second // Directories change more frequently
+	ProjectDirsCacheTTL = 1 * time.Hour    // Project directories change rarely
 )

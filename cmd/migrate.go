@@ -8,8 +8,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/spf13/cobra"
 	"github.com/shalomb/gum/internal/database"
+	"github.com/spf13/cobra"
 )
 
 var (

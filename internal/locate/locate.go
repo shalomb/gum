@@ -19,34 +19,34 @@ type LocateFinder struct {
 
 // LocateStatus represents the status of the locate database
 type LocateStatus struct {
-	Available   bool
+	Available    bool
 	DatabasePath string
 	LastUpdated  time.Time
-	Age         time.Duration
-	IsFresh     bool
+	Age          time.Duration
+	IsFresh      bool
 }
 
 // NewLocateFinder creates a new LocateFinder instance
 func NewLocateFinder() *LocateFinder {
 	finder := &LocateFinder{}
-	
+
 	// Check if locate command is available
 	if _, err := exec.LookPath("locate"); err != nil {
 		return finder // available = false
 	}
-	
+
 	finder.available = true
-	
+
 	// Find database path
 	finder.databasePath = findDatabasePath()
-	
+
 	// Check database freshness
 	if finder.databasePath != "" {
 		if stat, err := os.Stat(finder.databasePath); err == nil {
 			finder.lastUpdated = stat.ModTime()
 		}
 	}
-	
+
 	return finder
 }
 
@@ -55,7 +55,7 @@ func (lf *LocateFinder) GetStatus() LocateStatus {
 	if !lf.available {
 		return LocateStatus{Available: false}
 	}
-	
+
 	age := time.Since(lf.lastUpdated)
 	return LocateStatus{
 		Available:    true,
@@ -71,21 +71,21 @@ func (lf *LocateFinder) FindGitRepos(basePath string) ([]string, error) {
 	if !lf.available {
 		return nil, fmt.Errorf("locate not available")
 	}
-	
+
 	// Use basic regex that works across implementations
 	cmd := exec.Command("locate", "-r", `\.git$`)
 	output, err := cmd.Output()
 	if err != nil {
 		return nil, fmt.Errorf("locate command failed: %w", err)
 	}
-	
+
 	var repos []string
 	for _, line := range strings.Split(string(output), "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" {
 			continue
 		}
-		
+
 		// Filter for our base path
 		if strings.HasPrefix(line, basePath) {
 			// Extract parent directory (remove /.git)
@@ -93,7 +93,7 @@ func (lf *LocateFinder) FindGitRepos(basePath string) ([]string, error) {
 			repos = append(repos, repoPath)
 		}
 	}
-	
+
 	return repos, nil
 }
 
@@ -101,17 +101,17 @@ func (lf *LocateFinder) FindGitRepos(basePath string) ([]string, error) {
 func findDatabasePath() string {
 	// Common database locations across implementations
 	candidates := []string{
-		"/var/lib/plocate/plocate.db",  // plocate
-		"/var/lib/mlocate/mlocate.db",  // GNU locate
+		"/var/lib/plocate/plocate.db", // plocate
+		"/var/lib/mlocate/mlocate.db", // GNU locate
 		"/var/db/locate.database",     // BSD locate
 	}
-	
+
 	for _, candidate := range candidates {
 		if _, err := os.Stat(candidate); err == nil {
 			return candidate
 		}
 	}
-	
+
 	return "" // Use default
 }
 
@@ -126,12 +126,12 @@ func GetDatabaseAge() (time.Duration, error) {
 	if !IsAvailable() {
 		return 0, fmt.Errorf("locate not available")
 	}
-	
+
 	finder := NewLocateFinder()
 	status := finder.GetStatus()
 	if !status.Available {
 		return 0, fmt.Errorf("locate database not found")
 	}
-	
+
 	return status.Age, nil
 }

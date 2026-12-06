@@ -103,7 +103,7 @@ func (c *DatabaseCache) clearTable(tableName string) error {
 // clearAllCaches clears all cache tables
 func (c *DatabaseCache) clearAllCaches() error {
 	tables := []string{"projects", "project_dirs"}
-	
+
 	for _, table := range tables {
 		if err := c.clearTable(table); err != nil {
 			return err
@@ -185,7 +185,7 @@ func (c *DatabaseCache) GetCacheStats() (map[string]interface{}, error) {
 
 	// Cache info - simplified for cron-based updates
 	stats["cache_info"] = map[string]interface{}{
-		"note": "TTL-based cache validation removed - cron jobs handle freshness",
+		"note":       "TTL-based cache validation removed - cron jobs handle freshness",
 		"cron_based": true,
 	}
 

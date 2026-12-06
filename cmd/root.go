@@ -63,7 +63,7 @@ func init() {
 	rootCmd.Flags().BoolP("clear-all-cache", "", false, "Clear all cache and exit")
 	rootCmd.Flags().BoolVarP(&Crontab, "crontab", "", false, "Generate ideal crontab configuration")
 
-  // rootCmd.PersistentFlags().BoolVarP(&Debug, "debug", "d", false, "Display debugging output in the console. (default: false)")
+	// rootCmd.PersistentFlags().BoolVarP(&Debug, "debug", "d", false, "Display debugging output in the console. (default: false)")
 	// viper.BindPFlag("debug", rootCmd.PersistentFlags().Lookup("debug"))
 }
 
@@ -169,5 +169,3 @@ func getCurrentTime() string {
 	}
 	return strings.TrimSpace(string(output))
 }
-
-

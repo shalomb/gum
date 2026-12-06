@@ -9,7 +9,7 @@ import (
 func TestVersionCommand(t *testing.T) {
 	// Find the gum binary
 	gumPath := buildGum(t)
-	
+
 	// Test basic version output
 	cmd := exec.Command(gumPath, "version")
 	output, err := cmd.Output()
@@ -18,7 +18,7 @@ func TestVersionCommand(t *testing.T) {
 	}
 
 	outputStr := string(output)
-	
+
 	// Check that all required fields are present
 	requiredFields := []string{
 		"gum version",
@@ -43,7 +43,7 @@ func TestVersionCommand(t *testing.T) {
 func TestVersionCommandVerbose(t *testing.T) {
 	// Find the gum binary
 	gumPath := buildGum(t)
-	
+
 	// Test verbose version output
 	cmd := exec.Command(gumPath, "version", "--verbose")
 	output, err := cmd.Output()
@@ -52,7 +52,7 @@ func TestVersionCommandVerbose(t *testing.T) {
 	}
 
 	outputStr := string(output)
-	
+
 	// Check that verbose fields are present
 	verboseFields := []string{
 		"Runtime:",
@@ -85,7 +85,7 @@ func TestVersionCommandVerbose(t *testing.T) {
 func TestVersionCommandShortFlag(t *testing.T) {
 	// Find the gum binary
 	gumPath := buildGum(t)
-	
+
 	// Test short verbose flag
 	cmd := exec.Command(gumPath, "version", "-v")
 	output, err := cmd.Output()
@@ -94,7 +94,7 @@ func TestVersionCommandShortFlag(t *testing.T) {
 	}
 
 	outputStr := string(output)
-	
+
 	// Should include verbose information
 	if !strings.Contains(outputStr, "Runtime:") {
 		t.Error("version -v should include verbose information")
@@ -104,7 +104,7 @@ func TestVersionCommandShortFlag(t *testing.T) {
 func TestVersionCommandHelp(t *testing.T) {
 	// Find the gum binary
 	gumPath := buildGum(t)
-	
+
 	// Test help output
 	cmd := exec.Command(gumPath, "version", "--help")
 	output, err := cmd.Output()
@@ -113,7 +113,7 @@ func TestVersionCommandHelp(t *testing.T) {
 	}
 
 	outputStr := string(output)
-	
+
 	// Check that help contains expected information
 	expectedHelp := []string{
 		"Show detailed version information",

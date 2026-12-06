@@ -14,9 +14,9 @@ import (
 	"time"
 
 	ps "github.com/mitchellh/go-ps"
+	"github.com/shalomb/gum/internal/database"
 	log "github.com/sirupsen/logrus"
 	"github.com/spf13/cobra"
-	"github.com/shalomb/gum/internal/database"
 )
 
 // dirsCmd represents the dirs command
@@ -33,12 +33,12 @@ Combines current process data with historical cache to provide comprehensive dir
 		refresh, _ := cmd.Flags().GetBool("refresh")
 		clearCache, _ := cmd.Flags().GetBool("clear-cache")
 		demo, _ := cmd.Flags().GetBool("demo")
-		
+
 		if demo {
 			DemoFrecencyScores()
 			return
 		}
-		
+
 		if clearCache {
 			db, err := database.New()
 			if err != nil {
@@ -46,7 +46,7 @@ Combines current process data with historical cache to provide comprehensive dir
 				os.Exit(1)
 			}
 			defer db.Close()
-			
+
 			cache := database.NewDatabaseCache(db)
 			if err := cache.ClearCache("dirs"); err != nil {
 				fmt.Fprintf(os.Stderr, "Error clearing cache: %v\n", err)
@@ -55,7 +55,7 @@ Combines current process data with historical cache to provide comprehensive dir
 			fmt.Println("Dirs cache cleared")
 			return
 		}
-		
+
 		doUpdateDirs(format, verbose, refresh)
 	},
 }
@@ -82,19 +82,19 @@ func doUpdateDirs(format string, verbose bool, refresh bool) {
 	// Initialize database
 	db, err := database.New()
 	if err != nil {
-			fmt.Fprintf(os.Stderr, "Failed to initialize database: %v\n", err)
-			os.Exit(1)
+		fmt.Fprintf(os.Stderr, "Failed to initialize database: %v\n", err)
+		os.Exit(1)
 	}
 	defer db.Close()
-	
+
 	// Initialize cache
 	cache := database.NewDatabaseCache(db)
-	
+
 	var entries []*DirEntry
-	
+
 	// Always fetch current process data
 	currentEntries := fetchDirs()
-	
+
 	// Get historical data from database (cron jobs keep data fresh)
 	var historicalEntries []*DirEntry
 	if !refresh {
@@ -118,18 +118,18 @@ func doUpdateDirs(format string, verbose bool, refresh bool) {
 		}
 		historicalEntries = mergeDirectoryEntries(currentEntries, historicalEntries)
 	}
-	
+
 	// Merge current with historical
 	if !refresh {
 		historicalEntries = mergeDirectoryEntries(currentEntries, historicalEntries)
 	}
-	
+
 	// Save to database
 	dbDirs := convertToDatabaseDirs(historicalEntries)
 	if err := cache.SetDirs(dbDirs); err != nil {
 		log.Printf("Warning: Failed to update dirs cache: %v", err)
 	}
-	
+
 	// Use merged data (current + historical)
 	entries = historicalEntries
 
@@ -206,11 +206,11 @@ func fetchDirs() []*DirEntry {
 func calculateFrecencyScore(frequency int, lastSeen, now time.Time) int64 {
 	age := now.Sub(lastSeen)
 	ageHours := age.Hours()
-	
+
 	// Frequency component with logarithmic scaling to prevent domination
 	// log(frequency + 1) gives diminishing returns for high frequencies
 	frequencyScore := math.Log(float64(frequency) + 1)
-	
+
 	// Recency component with exponential decay
 	// Different decay rates for different time periods
 	var recencyMultiplier float64
@@ -223,23 +223,23 @@ func calculateFrecencyScore(frequency int, lastSeen, now time.Time) int64 {
 		recencyMultiplier = math.Exp(-0.1 * (ageHours - 1))
 	case ageHours < 168: // 1 week
 		// This week: moderate decay
-		recencyMultiplier = math.Exp(-0.05 * (ageHours - 24)) * 0.9
+		recencyMultiplier = math.Exp(-0.05*(ageHours-24)) * 0.9
 	case ageHours < 720: // 1 month
 		// This month: stronger decay
-		recencyMultiplier = math.Exp(-0.02 * (ageHours - 168)) * 0.5
+		recencyMultiplier = math.Exp(-0.02*(ageHours-168)) * 0.5
 	default:
 		// Older: significant decay but never zero
-		recencyMultiplier = math.Exp(-0.01 * (ageHours - 720)) * 0.1
+		recencyMultiplier = math.Exp(-0.01*(ageHours-720)) * 0.1
 	}
-	
+
 	// Ensure minimum score to keep everything accessible
 	if recencyMultiplier < 0.01 {
 		recencyMultiplier = 0.01
 	}
-	
+
 	// Combine frequency and recency
 	score := frequencyScore * recencyMultiplier * 1000
-	
+
 	return int64(score)
 }
 
@@ -257,7 +257,7 @@ func outputFzfFormat(entries []*DirEntry, verbose bool) {
 	for _, entry := range entries {
 		if verbose {
 			// Format for fzf with visual indicators
-			fmt.Printf("%-50s %-15s %d processes\n", 
+			fmt.Printf("%-50s %-15s %d processes\n",
 				entry.Path, "[frequent]", entry.Frequency)
 		} else {
 			fmt.Printf("%s\n", entry.Path)
@@ -292,12 +292,12 @@ func outputJsonFormat(entries []*DirEntry) {
 func mergeDirectoryEntries(current, historical []*DirEntry) []*DirEntry {
 	now := time.Now()
 	merged := make(map[string]*DirEntry)
-	
+
 	// Add historical entries first
 	for _, entry := range historical {
 		merged[entry.Path] = entry
 	}
-	
+
 	// Merge current entries, updating frequency and recency
 	for _, currentEntry := range current {
 		if existing, exists := merged[currentEntry.Path]; exists {
@@ -310,13 +310,13 @@ func mergeDirectoryEntries(current, historical []*DirEntry) []*DirEntry {
 			merged[currentEntry.Path] = currentEntry
 		}
 	}
-	
+
 	// Convert map back to slice
 	var result []*DirEntry
 	for _, entry := range merged {
 		result = append(result, entry)
 	}
-	
+
 	return result
 }
 
@@ -357,7 +357,7 @@ func importLegacyCwdsOnce(db *database.Database) []*DirEntry {
 		// Database already has data, skip legacy import
 		return nil
 	}
-	
+
 	// No data in database, try legacy import
 	return importLegacyCwdsCache()
 }
@@ -375,45 +375,45 @@ func importLegacyCwdsCache() []*DirEntry {
 		cacheDir = home + "/.cache"
 	}
 	cacheFile := cacheDir + "/cwds"
-	
+
 	file, err := os.Open(cacheFile)
 	if err != nil {
 		log.Printf("Could not open legacy cwds cache: %v", err)
 		return nil
 	}
 	defer file.Close()
-	
+
 	var entries []*DirEntry
 	now := time.Now()
-	
+
 	scanner := bufio.NewScanner(file)
 	for scanner.Scan() {
 		line := strings.TrimSpace(scanner.Text())
 		if line == "" {
 			continue
 		}
-		
+
 		// Parse format: "<score> <path>"
 		parts := strings.SplitN(line, " ", 2)
 		if len(parts) != 2 {
 			continue
 		}
-		
+
 		scoreStr := parts[0]
 		path := parts[1]
-		
+
 		// Parse score
 		score, err := strconv.ParseFloat(scoreStr, 64)
 		if err != nil {
 			continue
 		}
-		
+
 		// Convert score to frequency (approximate)
 		frequency := int(score)
 		if frequency < 1 {
 			frequency = 1
 		}
-		
+
 		// Create entry
 		entry := &DirEntry{
 			Path:      path,
@@ -421,15 +421,15 @@ func importLegacyCwdsCache() []*DirEntry {
 			Frequency: frequency,
 			LastSeen:  now.Add(-time.Duration(frequency) * time.Hour), // Approximate last seen
 		}
-		
+
 		entries = append(entries, entry)
 	}
-	
+
 	if err := scanner.Err(); err != nil {
 		log.Printf("Error reading legacy cwds cache: %v", err)
 		return nil
 	}
-	
+
 	if len(entries) > 0 {
 		log.Printf("One-time import: Imported %d directories from legacy cwds cache", len(entries))
 	}

@@ -284,12 +284,12 @@ func TestDatabasePathResolution(t *testing.T) {
 	}{
 		{
 			name:           "Default XDG cache home",
-			xdgCacheHome:  "",
+			xdgCacheHome:   "",
 			expectedSuffix: ".cache/gum/gum.db",
 		},
 		{
 			name:           "Custom XDG cache home",
-			xdgCacheHome:  "/custom/cache",
+			xdgCacheHome:   "/custom/cache",
 			expectedSuffix: "/custom/cache/gum/gum.db",
 		},
 	}

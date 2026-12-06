@@ -43,7 +43,7 @@ Auto-discovery looks for:
 - Smart auto-discovery of project directories`,
 	Run: func(cmd *cobra.Command, args []string) {
 		c := cache.New()
-		
+
 		if dirsCacheClear {
 			if err := c.Clear("project-dirs"); err != nil {
 				fmt.Printf("Error clearing cache: %v\n", err)
@@ -52,13 +52,13 @@ Auto-discovery looks for:
 			fmt.Println("Project directories cache cleared")
 			return
 		}
-		
+
 		if dirsCacheList {
 			var dirs []ProjectDir
 			if c.Get("project-dirs", &dirs) {
 				fmt.Println("Cached project directories:")
 				for _, dir := range dirs {
-					fmt.Printf("  %s (last scanned: %s, %d git repos)\n", 
+					fmt.Printf("  %s (last scanned: %s, %d git repos)\n",
 						dir.Path, dir.LastScanned.Format("2006-01-02 15:04:05"), dir.GitCount)
 				}
 			} else {
@@ -66,7 +66,7 @@ Auto-discovery looks for:
 			}
 			return
 		}
-		
+
 		if dirsCacheRefresh {
 			dirs := discoverProjectDirs()
 			if err := c.Set("project-dirs", dirs, cache.ProjectDirsCacheTTL); err != nil {
@@ -79,7 +79,7 @@ Auto-discovery looks for:
 			}
 			return
 		}
-		
+
 		// Default: show status
 		var dirs []ProjectDir
 		if c.Get("project-dirs", &dirs) {
@@ -103,13 +103,13 @@ func init() {
 func discoverProjectDirs() []ProjectDir {
 	home := os.Getenv("HOME")
 	var dirs []ProjectDir
-	
+
 	// Add default directories
 	defaultDirs := []string{
 		filepath.Join(home, "projects"),
 		filepath.Join(home, "code"),
 	}
-	
+
 	// Add ~/projects-* directories
 	projectsPattern := filepath.Join(home, "projects-*")
 	if matches, err := filepath.Glob(projectsPattern); err == nil {
@@ -119,8 +119,7 @@ func discoverProjectDirs() []ProjectDir {
 			}
 		}
 	}
-	
-	
+
 	// Remove duplicates and count git repos
 	seen := make(map[string]bool)
 	for _, dir := range defaultDirs {
@@ -134,7 +133,7 @@ func discoverProjectDirs() []ProjectDir {
 			})
 		}
 	}
-	
+
 	return dirs
 }
 

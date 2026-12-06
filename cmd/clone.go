@@ -11,12 +11,12 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/spf13/cobra"
 	"github.com/shalomb/gum/internal/cache"
+	"github.com/spf13/cobra"
 )
 
 var (
-	cloneTarget string
+	cloneTarget  string
 	cloneSuggest bool
 )
 
@@ -39,28 +39,28 @@ Examples:
 	Args: cobra.ExactArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
 		repo := args[0]
-		
+
 		// Normalize repository format
 		normalizedRepo := normalizeRepoURL(repo)
 		if normalizedRepo == "" {
 			fmt.Printf("Invalid repository format: %s\n", repo)
 			return
 		}
-		
+
 		var targetPath string
 		if cloneTarget != "" {
 			targetPath = cloneTarget
 		} else {
 			targetPath = defaultClonePath(normalizedRepo)
 		}
-		
+
 		if cloneSuggest {
 			// Just show what would happen
 			fmt.Printf("Repository %s would be cloned to: %s\n", normalizedRepo, targetPath)
 			fmt.Printf("After cloning, run: gum dirs --refresh\n")
 			return
 		}
-		
+
 		// Clone the repository
 		cloneRepo(normalizedRepo, targetPath)
 	},
@@ -90,7 +90,7 @@ func normalizeRepoURL(repo string) string {
 			return org + "/" + repoName
 		}
 	}
-	
+
 	// Handle git@github.com: format
 	if strings.HasPrefix(repo, "git@github.com:") {
 		parts := strings.Split(repo, ":")
@@ -99,12 +99,12 @@ func normalizeRepoURL(repo string) string {
 			return orgRepo
 		}
 	}
-	
+
 	// Handle org/repo format
 	if strings.Contains(repo, "/") && !strings.Contains(repo, "://") {
 		return repo
 	}
-	
+
 	return ""
 }
 
@@ -149,17 +149,17 @@ func defaultClonePath(normalizedRepo string) string {
 func getExistingProjects() []Project {
 	c := cache.New()
 	var cachedDirs []ProjectDir
-	
+
 	if !c.Get("project-dirs", &cachedDirs) {
 		return []Project{}
 	}
-	
+
 	var projects []Project
 	for _, dir := range cachedDirs {
 		dirProjects := findGitProjects([]string{dir.Path})
 		projects = append(projects, dirProjects...)
 	}
-	
+
 	return projects
 }
 
@@ -169,36 +169,36 @@ func suggestCloneLocation(repo string, existingProjects []Project) []CloneSugges
 	if len(orgRepo) != 2 {
 		return []CloneSuggestion{}
 	}
-	
+
 	org := orgRepo[0]
 	repoName := orgRepo[1]
-	
+
 	var suggestions []CloneSuggestion
-	
+
 	// Analyze existing project structure
 	orgPaths := make(map[string]int)
 	similarRepos := make(map[string]int)
-	
+
 	for _, project := range existingProjects {
 		projectPath := project.Path
 		projectDir := filepath.Dir(projectPath)
 		projectName := filepath.Base(projectPath)
-		
+
 		// Count org-based directories
 		if strings.Contains(projectDir, org) {
 			orgPaths[projectDir]++
 		}
-		
+
 		// Find similar repository names
 		similarity := levenshteinDistance(strings.ToLower(repoName), strings.ToLower(projectName))
 		if similarity < 5 { // Threshold for similarity
 			similarRepos[projectDir] = similarity
 		}
 	}
-	
+
 	// Generate suggestions based on analysis
 	home := os.Getenv("HOME")
-	
+
 	// Suggestion 1: Existing org directory
 	for orgPath, count := range orgPaths {
 		suggestions = append(suggestions, CloneSuggestion{
@@ -207,7 +207,7 @@ func suggestCloneLocation(repo string, existingProjects []Project) []CloneSugges
 			Reason: fmt.Sprintf("Existing %s directory (%d projects)", org, count),
 		})
 	}
-	
+
 	// Suggestion 2: Similar repository locations
 	for similarPath, similarity := range similarRepos {
 		suggestions = append(suggestions, CloneSuggestion{
@@ -216,7 +216,7 @@ func suggestCloneLocation(repo string, existingProjects []Project) []CloneSugges
 			Reason: fmt.Sprintf("Similar repository location (distance: %d)", similarity),
 		})
 	}
-	
+
 	// Suggestion 3: Default org-based location
 	defaultOrgPath := filepath.Join(home, "projects", org)
 	suggestions = append(suggestions, CloneSuggestion{
@@ -224,7 +224,7 @@ func suggestCloneLocation(repo string, existingProjects []Project) []CloneSugges
 		Score:  5,
 		Reason: fmt.Sprintf("Default %s organization directory", org),
 	})
-	
+
 	// Suggestion 4: Default projects location
 	defaultPath := filepath.Join(home, "projects", repoName)
 	suggestions = append(suggestions, CloneSuggestion{
@@ -232,12 +232,12 @@ func suggestCloneLocation(repo string, existingProjects []Project) []CloneSugges
 		Score:  1,
 		Reason: "Default projects directory",
 	})
-	
+
 	// Sort by score (highest first)
 	sort.Slice(suggestions, func(i, j int) bool {
 		return suggestions[i].Score > suggestions[j].Score
 	})
-	
+
 	// Remove duplicates
 	seen := make(map[string]bool)
 	var unique []CloneSuggestion
@@ -247,7 +247,7 @@ func suggestCloneLocation(repo string, existingProjects []Project) []CloneSugges
 			unique = append(unique, suggestion)
 		}
 	}
-	
+
 	return unique
 }
 
@@ -259,21 +259,21 @@ func cloneRepo(repo, targetPath string) {
 		fmt.Printf("Error creating directory %s: %v\n", parentDir, err)
 		return
 	}
-	
+
 	// Clone the repository
 	cloneURL := "https://github.com/" + repo + ".git"
 	fmt.Printf("Cloning %s to %s...\n", cloneURL, targetPath)
-	
+
 	// Execute git clone command
 	cmd := exec.Command("git", "clone", cloneURL, targetPath)
 	output, err := cmd.CombinedOutput()
-	
+
 	if err != nil {
 		fmt.Printf("Error cloning repository: %v\n", err)
 		fmt.Printf("Command output: %s\n", string(output))
 		return
 	}
-	
+
 	fmt.Printf("Successfully cloned to: %s\n", targetPath)
 	fmt.Printf("After cloning, run: gum dirs --refresh\n")
 }

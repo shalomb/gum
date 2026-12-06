@@ -13,9 +13,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/spf13/cobra"
 	_ "github.com/mattn/go-sqlite3"
 	"github.com/shalomb/gum/internal/github"
+	"github.com/spf13/cobra"
 )
 
 var (
@@ -43,14 +43,14 @@ This command is designed to be run daily via crontab to keep everything fresh.`,
 			}
 		},
 	}
-	
+
 	syncType string
 	dryRun   bool
 )
 
 func init() {
 	rootCmd.AddCommand(syncCmd)
-	
+
 	syncCmd.Flags().StringVarP(&syncType, "type", "t", "full", "Sync type: full, incremental, metadata, repos")
 	syncCmd.Flags().BoolVarP(&dryRun, "dry-run", "n", false, "Show what would be synced without making changes")
 }
@@ -58,26 +58,26 @@ func init() {
 func doSync() error {
 	fmt.Printf("🔄 Starting gum sync (%s mode)\n", syncType)
 	fmt.Println()
-	
+
 	// Initialize GitHub client
 	client, err := github.NewGitHubClient()
 	if err != nil {
 		return fmt.Errorf("failed to initialize GitHub client: %v", err)
 	}
-	
+
 	// Initialize database
 	db, err := initDatabase()
 	if err != nil {
 		return fmt.Errorf("failed to initialize database: %v", err)
 	}
 	defer db.Close()
-	
+
 	// Create sync status record
 	syncID, err := createSyncStatus(db, syncType)
 	if err != nil {
 		return fmt.Errorf("failed to create sync status: %v", err)
 	}
-	
+
 	// Perform sync based on type
 	var syncErr error
 	switch syncType {
@@ -107,36 +107,35 @@ func doSync() error {
 	default:
 		syncErr = fmt.Errorf("invalid sync type: %s", syncType)
 	}
-	
+
 	if syncErr != nil {
 		updateSyncStatus(db, syncID, "failed", syncErr.Error())
 		return syncErr
 	} else {
 		updateSyncStatus(db, syncID, "completed", "")
 	}
-	
+
 	fmt.Println()
 	fmt.Printf("✅ Sync completed successfully (%s)\n", syncType)
 	return nil
 }
 
-
 func initDatabase() (*sql.DB, error) {
 	// Get cache directory
 	cacheDir := getCacheDir()
 	dbPath := fmt.Sprintf("%s/gum.db", cacheDir)
-	
+
 	// Open database
 	db, err := sql.Open("sqlite3", dbPath)
 	if err != nil {
 		return nil, err
 	}
-	
+
 	// Create tables if they don't exist
 	if err := createTables(db); err != nil {
 		return nil, err
 	}
-	
+
 	return db, nil
 }
 
@@ -182,7 +181,7 @@ func createTables(db *sql.DB) error {
 		error_message TEXT
 	);
 	`
-	
+
 	_, err := db.Exec(schema)
 	return err
 }
@@ -195,7 +194,7 @@ func createSyncStatus(db *sql.DB, syncType string) (int64, error) {
 	if err != nil {
 		return 0, err
 	}
-	
+
 	return result.LastInsertId()
 }
 
@@ -210,18 +209,18 @@ func updateSyncStatus(db *sql.DB, syncID int64, status, errorMsg string) error {
 
 func performFullSync(db *sql.DB, client *github.GitHubClient, syncID int64) error {
 	fmt.Println("Starting full sync...")
-	
+
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
 	defer cancel()
-	
+
 	// Discover all repositories
 	repos, err := client.DiscoverAllRepositories(ctx)
 	if err != nil {
 		return fmt.Errorf("failed to discover repositories: %v", err)
 	}
-	
+
 	fmt.Printf("Found %d repositories\n", len(repos))
-	
+
 	// Update sync status with total count
 	_, err = db.Exec(`
 		UPDATE github_sync_status 
@@ -231,7 +230,7 @@ func performFullSync(db *sql.DB, client *github.GitHubClient, syncID int64) erro
 	if err != nil {
 		return err
 	}
-	
+
 	// Process repositories
 	processed := 0
 	for _, repo := range repos {
@@ -243,9 +242,9 @@ func performFullSync(db *sql.DB, client *github.GitHubClient, syncID int64) erro
 				continue
 			}
 		}
-		
+
 		processed++
-		
+
 		// Update progress every 100 repositories
 		if processed%100 == 0 {
 			_, err = db.Exec(`
@@ -256,10 +255,10 @@ func performFullSync(db *sql.DB, client *github.GitHubClient, syncID int64) erro
 			if err != nil {
 				log.Printf("Failed to update progress: %v", err)
 			}
-			
+
 			fmt.Printf("Processed %d/%d repositories\n", processed, len(repos))
 		}
-		
+
 		// Check context cancellation
 		select {
 		case <-ctx.Done():
@@ -267,14 +266,14 @@ func performFullSync(db *sql.DB, client *github.GitHubClient, syncID int64) erro
 		default:
 		}
 	}
-	
+
 	fmt.Printf("Full sync completed: %d repositories processed\n", processed)
 	return nil
 }
 
 func performIncrementalSync(db *sql.DB, client *github.GitHubClient, syncID int64) error {
 	fmt.Println("Starting incremental sync...")
-	
+
 	// Get repositories that need updating (older than 24 hours)
 	rows, err := db.Query(`
 		SELECT full_name FROM github_metadata 
@@ -286,7 +285,7 @@ func performIncrementalSync(db *sql.DB, client *github.GitHubClient, syncID int6
 		return err
 	}
 	defer rows.Close()
-	
+
 	var reposToUpdate []string
 	for rows.Next() {
 		var fullName string
@@ -295,9 +294,9 @@ func performIncrementalSync(db *sql.DB, client *github.GitHubClient, syncID int6
 		}
 		reposToUpdate = append(reposToUpdate, fullName)
 	}
-	
+
 	fmt.Printf("Found %d repositories needing update\n", len(reposToUpdate))
-	
+
 	// Update sync status
 	_, err = db.Exec(`
 		UPDATE github_sync_status 
@@ -307,7 +306,7 @@ func performIncrementalSync(db *sql.DB, client *github.GitHubClient, syncID int6
 	if err != nil {
 		return err
 	}
-	
+
 	// Process repositories
 	processed := 0
 	for _, fullName := range reposToUpdate {
@@ -320,24 +319,24 @@ func performIncrementalSync(db *sql.DB, client *github.GitHubClient, syncID int6
 				log.Printf("Invalid full_name format: %s", fullName)
 				continue
 			}
-			
+
 			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 			repo, err := client.GetRepositoryMetadata(ctx, parts[0], parts[1])
 			cancel()
-			
+
 			if err != nil {
 				log.Printf("Failed to get metadata for %s: %v", fullName, err)
 				continue
 			}
-			
+
 			if err := upsertRepository(db, repo); err != nil {
 				log.Printf("Failed to update %s: %v", fullName, err)
 				continue
 			}
 		}
-		
+
 		processed++
-		
+
 		// Update progress
 		if processed%50 == 0 {
 			_, err = db.Exec(`
@@ -348,18 +347,18 @@ func performIncrementalSync(db *sql.DB, client *github.GitHubClient, syncID int6
 			if err != nil {
 				log.Printf("Failed to update progress: %v", err)
 			}
-			
+
 			fmt.Printf("Updated %d/%d repositories\n", processed, len(reposToUpdate))
 		}
 	}
-	
+
 	fmt.Printf("Incremental sync completed: %d repositories updated\n", processed)
 	return nil
 }
 
 func performMetadataSync(db *sql.DB, client *github.GitHubClient, syncID int64) error {
 	fmt.Println("Starting metadata-only sync...")
-	
+
 	// This would sync only metadata fields (topics, descriptions, etc.)
 	// without doing a full repository discovery
 	// For now, we'll do a limited incremental sync
@@ -368,22 +367,22 @@ func performMetadataSync(db *sql.DB, client *github.GitHubClient, syncID int64) 
 
 func performRepoSync(syncID int64) error {
 	fmt.Println("Starting repository sync...")
-	
+
 	// Find all Git repositories
 	repos, err := findGitRepositories()
 	if err != nil {
 		return fmt.Errorf("failed to find repositories: %v", err)
 	}
-	
+
 	fmt.Printf("Found %d repositories\n", len(repos))
-	
+
 	// Update sync status
 	db, err := initDatabase()
 	if err != nil {
 		return err
 	}
 	defer db.Close()
-	
+
 	_, err = db.Exec(`
 		UPDATE github_sync_status 
 		SET repositories_total = ?
@@ -392,63 +391,63 @@ func performRepoSync(syncID int64) error {
 	if err != nil {
 		return err
 	}
-	
+
 	// Perform parallel git fetch
 	return syncRepositories(repos, syncID)
 }
 
 func findGitRepositories() ([]string, error) {
 	var repos []string
-	
+
 	// Search common project directories
 	searchPaths := []string{
 		filepath.Join(os.Getenv("HOME"), "projects"),
 		filepath.Join(os.Getenv("HOME"), "code"),
 		filepath.Join(os.Getenv("HOME"), "dev"),
 	}
-	
+
 	for _, searchPath := range searchPaths {
 		if _, err := os.Stat(searchPath); os.IsNotExist(err) {
 			continue
 		}
-		
+
 		err := filepath.Walk(searchPath, func(path string, info os.FileInfo, err error) error {
 			if err != nil {
 				return nil // Skip errors
 			}
-			
+
 			if info.IsDir() && info.Name() == ".git" {
 				repoPath := filepath.Dir(path)
 				repos = append(repos, repoPath)
 				return filepath.SkipDir // Don't recurse into .git
 			}
-			
+
 			return nil
 		})
-		
+
 		if err != nil {
 			log.Printf("Error walking %s: %v", searchPath, err)
 		}
 	}
-	
+
 	return repos, nil
 }
 
 func syncRepositories(repos []string, syncID int64) error {
 	var wg sync.WaitGroup
 	semaphore := make(chan struct{}, 20) // Limit to 20 concurrent fetches
-	
+
 	successCount := 0
 	errorCount := 0
 	results := make(chan string, len(repos))
-	
+
 	for _, repo := range repos {
 		wg.Add(1)
 		go func(repoPath string) {
 			defer wg.Done()
 			semaphore <- struct{}{}
 			defer func() { <-semaphore }()
-			
+
 			if err := safeGitFetch(repoPath); err != nil {
 				results <- fmt.Sprintf("❌ %s (%s)", filepath.Base(repoPath), err.Error())
 				errorCount++
@@ -458,18 +457,18 @@ func syncRepositories(repos []string, syncID int64) error {
 			}
 		}(repo)
 	}
-	
+
 	// Start a goroutine to print results as they come in
 	go func() {
 		wg.Wait()
 		close(results)
 	}()
-	
+
 	// Print results as they come in
 	for result := range results {
 		fmt.Printf("  %s\n", result)
 	}
-	
+
 	fmt.Printf("\nRepository sync completed: %d successful, %d errors\n", successCount, errorCount)
 	return nil
 }
@@ -482,7 +481,7 @@ func safeGitFetch(repoPath string) error {
 	if err != nil {
 		return fmt.Errorf("git fetch failed: %v", string(output))
 	}
-	
+
 	return nil
 }
 
@@ -492,9 +491,9 @@ func upsertRepository(db *sql.DB, repo *github.GitHubMetadata) error {
 	if len(parts) != 2 {
 		return fmt.Errorf("invalid full_name format: %s", repo.FullName)
 	}
-	
+
 	owner, repoName := parts[0], parts[1]
-	
+
 	// Convert topics to JSON
 	topicsJSON := "[]"
 	if len(repo.Topics) > 0 {
@@ -504,7 +503,7 @@ func upsertRepository(db *sql.DB, repo *github.GitHubMetadata) error {
 		}
 		topicsJSON = string(topicsBytes)
 	}
-	
+
 	// Convert languages to JSON
 	languagesJSON := "{}"
 	if len(repo.Languages) > 0 {
@@ -514,13 +513,13 @@ func upsertRepository(db *sql.DB, repo *github.GitHubMetadata) error {
 		}
 		languagesJSON = string(languagesBytes)
 	}
-	
+
 	// Extract license name
 	licenseName := ""
 	if repo.License != nil {
 		licenseName = repo.License.Name
 	}
-	
+
 	// Upsert repository
 	_, err := db.Exec(`
 		INSERT OR REPLACE INTO github_metadata (
@@ -534,11 +533,11 @@ func upsertRepository(db *sql.DB, repo *github.GitHubMetadata) error {
 			?, ?, ?, ?,
 			?, ?, ?, CURRENT_TIMESTAMP, COALESCE((SELECT sync_count FROM github_metadata WHERE full_name = ?), 0) + 1
 		)
-	`, 
+	`,
 		repo.Name, repo.FullName, owner, repoName, repo.Description, topicsJSON, repo.Language, languagesJSON,
 		repo.IsPrivate, repo.IsArchived, repo.IsFork, repo.IsTemplate, repo.Visibility, repo.DefaultBranch, licenseName,
 		repo.StarCount, repo.ForkCount, repo.OpenIssues, repo.Size,
 		repo.CreatedAt, repo.UpdatedAt, repo.PushedAt, repo.FullName)
-	
+
 	return err
 }

@@ -47,7 +47,7 @@ func TestCacheOperations(t *testing.T) {
 
 	t.Run("Set and Get", func(t *testing.T) {
 		testData := []string{"test", "data", "for", "cache"}
-		
+
 		// Set data
 		err := cache.Set("test-key", testData, 5*time.Minute)
 		if err != nil {
@@ -82,7 +82,7 @@ func TestCacheOperations(t *testing.T) {
 
 	t.Run("TTL Expiration", func(t *testing.T) {
 		testData := "expiring data"
-		
+
 		// Set data with very short TTL
 		err := cache.Set("expiring-key", testData, 1*time.Millisecond)
 		if err != nil {
@@ -102,7 +102,7 @@ func TestCacheOperations(t *testing.T) {
 
 	t.Run("Clear", func(t *testing.T) {
 		testData := "data to clear"
-		
+
 		// Set data
 		err := cache.Set("clear-key", testData, 5*time.Minute)
 		if err != nil {
@@ -190,7 +190,7 @@ func TestCacheFileOperations(t *testing.T) {
 		// Create a corrupted cache file
 		cacheDir := filepath.Join(tempDir, "gum")
 		cacheFile := filepath.Join(cacheDir, "corrupted.json")
-		
+
 		err := os.WriteFile(cacheFile, []byte("invalid json"), 0644)
 		if err != nil {
 			t.Errorf("Failed to create corrupted cache file: %v", err)

@@ -25,8 +25,8 @@ func (d *Database) UpsertProject(project *Project) error {
 			github_repo_id = excluded.github_repo_id,
 			updated_at = CURRENT_TIMESTAMP
 	`
-	
-	_, err := d.db.Exec(query, project.Path, project.Name, project.RemoteURL, 
+
+	_, err := d.db.Exec(query, project.Path, project.Name, project.RemoteURL,
 		project.Branch, project.LastModified, project.GitCount, project.GitHubRepoID)
 	return err
 }
@@ -35,7 +35,7 @@ func (d *Database) UpsertProject(project *Project) error {
 func (d *Database) GetProjects(sortBySimilarity bool, targetPath string) ([]*Project, error) {
 	var query string
 	var args []interface{}
-	
+
 	if sortBySimilarity && targetPath != "" {
 		// Use similarity scoring with Levenshtein distance
 		query = `
@@ -57,18 +57,18 @@ func (d *Database) GetProjects(sortBySimilarity bool, targetPath string) ([]*Pro
 			ORDER BY updated_at DESC
 		`
 	}
-	
+
 	rows, err := d.db.Query(query, args...)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	
+
 	projects := []*Project{}
 	for rows.Next() {
 		var p Project
 		var githubRepoID sql.NullInt64
-		err := rows.Scan(&p.ID, &p.Path, &p.Name, &p.RemoteURL, &p.Branch, 
+		err := rows.Scan(&p.ID, &p.Path, &p.Name, &p.RemoteURL, &p.Branch,
 			&p.LastModified, &p.GitCount, &githubRepoID, &p.CreatedAt, &p.UpdatedAt)
 		if err != nil {
 			return nil, err
@@ -80,7 +80,7 @@ func (d *Database) GetProjects(sortBySimilarity bool, targetPath string) ([]*Pro
 		}
 		projects = append(projects, &p)
 	}
-	
+
 	return projects, nil
 }
 
@@ -96,7 +96,7 @@ func (d *Database) UpsertProjectDir(dir *ProjectDir) error {
 			git_count = excluded.git_count,
 			updated_at = CURRENT_TIMESTAMP
 	`
-	
+
 	_, err := d.db.Exec(query, dir.Path, dir.LastScanned, dir.GitCount)
 	return err
 }
@@ -108,24 +108,24 @@ func (d *Database) GetProjectDirs() ([]*ProjectDir, error) {
 		FROM project_dirs
 		ORDER BY path
 	`
-	
+
 	rows, err := d.db.Query(query)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	
+
 	dirs := []*ProjectDir{}
 	for rows.Next() {
 		var d ProjectDir
-		err := rows.Scan(&d.ID, &d.Path, &d.LastScanned, &d.GitCount, 
+		err := rows.Scan(&d.ID, &d.Path, &d.LastScanned, &d.GitCount,
 			&d.CreatedAt, &d.UpdatedAt)
 		if err != nil {
 			return nil, err
 		}
 		dirs = append(dirs, &d)
 	}
-	
+
 	return dirs, nil
 }
 
@@ -147,8 +147,8 @@ func (d *Database) UpsertGitHubRepo(repo *GitHubRepo) error {
 			updated_at = excluded.updated_at,
 			last_discovered = CURRENT_TIMESTAMP
 	`
-	
-	_, err := d.db.Exec(query, repo.Name, repo.FullName, repo.Description, 
+
+	_, err := d.db.Exec(query, repo.Name, repo.FullName, repo.Description,
 		repo.URL, repo.CloneURL, repo.SSHURL, repo.IsPrivate, repo.IsFork, repo.UpdatedAt)
 	return err
 }
@@ -160,25 +160,25 @@ func (d *Database) GetGitHubRepos() ([]*GitHubRepo, error) {
 		FROM github_repos
 		ORDER BY updated_at DESC
 	`
-	
+
 	rows, err := d.db.Query(query)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	
+
 	var repos []*GitHubRepo
 	for rows.Next() {
 		var r GitHubRepo
-		err := rows.Scan(&r.ID, &r.Name, &r.FullName, &r.Description, 
-			&r.URL, &r.CloneURL, &r.SSHURL, &r.IsPrivate, &r.IsFork, 
+		err := rows.Scan(&r.ID, &r.Name, &r.FullName, &r.Description,
+			&r.URL, &r.CloneURL, &r.SSHURL, &r.IsPrivate, &r.IsFork,
 			&r.UpdatedAt, &r.LastDiscovered, &r.CreatedAt)
 		if err != nil {
 			return nil, err
 		}
 		repos = append(repos, &r)
 	}
-	
+
 	return repos, nil
 }
 
@@ -194,7 +194,7 @@ func (d *Database) UpsertDirUsage(usage *DirUsage) error {
 			last_seen = excluded.last_seen,
 			updated_at = CURRENT_TIMESTAMP
 	`
-	
+
 	_, err := d.db.Exec(query, usage.Path, usage.Frequency, usage.LastSeen)
 	return err
 }
@@ -209,24 +209,24 @@ func (d *Database) GetFrequentDirs(limit int) ([]*DirUsage, error) {
 			last_seen DESC
 		LIMIT ?
 	`
-	
+
 	rows, err := d.db.Query(query, limit)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	
+
 	var dirs []*DirUsage
 	for rows.Next() {
 		var d DirUsage
-		err := rows.Scan(&d.ID, &d.Path, &d.Frequency, &d.LastSeen, 
+		err := rows.Scan(&d.ID, &d.Path, &d.Frequency, &d.LastSeen,
 			&d.CreatedAt, &d.UpdatedAt)
 		if err != nil {
 			return nil, err
 		}
 		dirs = append(dirs, &d)
 	}
-	
+
 	return dirs, nil
 }
 
@@ -239,7 +239,7 @@ func (d *Database) GetSimilarProjects(targetPath string, limit int) ([]*Project,
 	if lastSlash := strings.LastIndex(targetPath, "/"); lastSlash != -1 {
 		targetName = targetPath[lastSlash+1:]
 	}
-	
+
 	query := `
 		SELECT id, path, name, remote_url, branch, last_modified, git_count, github_repo_id, created_at, updated_at
 		FROM projects
@@ -255,18 +255,18 @@ func (d *Database) GetSimilarProjects(targetPath string, limit int) ([]*Project,
 			updated_at DESC
 		LIMIT ?
 	`
-	
+
 	rows, err := d.db.Query(query, targetName, targetName, targetName, targetName, limit)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	
+
 	projects := []*Project{}
 	for rows.Next() {
 		var p Project
 		var githubRepoID sql.NullInt64
-		err := rows.Scan(&p.ID, &p.Path, &p.Name, &p.RemoteURL, &p.Branch, 
+		err := rows.Scan(&p.ID, &p.Path, &p.Name, &p.RemoteURL, &p.Branch,
 			&p.LastModified, &p.GitCount, &githubRepoID, &p.CreatedAt, &p.UpdatedAt)
 		if err != nil {
 			return nil, err
@@ -278,30 +278,30 @@ func (d *Database) GetSimilarProjects(targetPath string, limit int) ([]*Project,
 		}
 		projects = append(projects, &p)
 	}
-	
+
 	return projects, nil
 }
 
 // ClearCache clears all cached data
 func (d *Database) ClearCache() error {
 	tables := []string{"projects", "project_dirs", "github_repos", "dir_usage", "similarity_cache"}
-	
+
 	for _, table := range tables {
 		_, err := d.db.Exec(fmt.Sprintf("DELETE FROM %s", table))
 		if err != nil {
 			return fmt.Errorf("failed to clear table %s: %w", table, err)
 		}
 	}
-	
+
 	return nil
 }
 
 // GetStats returns database statistics
 func (d *Database) GetStats() (map[string]int, error) {
 	stats := make(map[string]int)
-	
+
 	tables := []string{"projects", "project_dirs", "github_repos", "dir_usage"}
-	
+
 	for _, table := range tables {
 		var count int
 		err := d.db.QueryRow(fmt.Sprintf("SELECT COUNT(*) FROM %s", table)).Scan(&count)
@@ -310,6 +310,6 @@ func (d *Database) GetStats() (map[string]int, error) {
 		}
 		stats[table] = count
 	}
-	
+
 	return stats, nil
 }

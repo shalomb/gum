@@ -8,8 +8,8 @@ import (
 	"os"
 	"sync"
 
-	"github.com/spf13/cobra"
 	"github.com/shalomb/gum/internal/database"
+	"github.com/spf13/cobra"
 )
 
 // integrityCmd represents the integrity command
@@ -57,7 +57,7 @@ func checkIntegrity() {
 
 	// Run comprehensive checks
 	fmt.Println("Running integrity checks...")
-	
+
 	// 1. Database file integrity
 	fmt.Print("  ✓ Checking database file integrity... ")
 	if err := checkDatabaseFileIntegrity(db); err != nil {
@@ -122,11 +122,11 @@ func checkDatabaseFileIntegrity(db *database.Database) error {
 	if err != nil {
 		return fmt.Errorf("failed to run integrity check: %w", err)
 	}
-	
+
 	if result != "ok" {
 		return fmt.Errorf("database integrity check failed: %s", result)
 	}
-	
+
 	return nil
 }
 
@@ -136,13 +136,13 @@ func checkForeignKeyConstraints(db *database.Database) error {
 	if err != nil {
 		return fmt.Errorf("failed to enable foreign keys: %w", err)
 	}
-	
+
 	// Check foreign key constraints
 	_, err = db.GetDB().Exec("PRAGMA foreign_key_check")
 	if err != nil {
 		return fmt.Errorf("foreign key constraint violation: %w", err)
 	}
-	
+
 	return nil
 }
 
@@ -154,17 +154,17 @@ func checkOrphanedRecords(db *database.Database) error {
 		LEFT JOIN github_repos gr ON p.github_repo_id = gr.id 
 		WHERE p.github_repo_id IS NOT NULL AND gr.id IS NULL
 	`
-	
+
 	var count int
 	err := db.GetDB().QueryRow(query).Scan(&count)
 	if err != nil {
 		return fmt.Errorf("failed to check orphaned projects: %w", err)
 	}
-	
+
 	if count > 0 {
 		return fmt.Errorf("found %d orphaned projects with invalid github_repo_id", count)
 	}
-	
+
 	return nil
 }
 
@@ -176,13 +176,13 @@ func checkDuplicateRecords(db *database.Database) error {
 		GROUP BY path 
 		HAVING COUNT(*) > 1
 	`
-	
+
 	rows, err := db.GetDB().Query(query)
 	if err != nil {
 		return fmt.Errorf("failed to check duplicate projects: %w", err)
 	}
 	defer rows.Close()
-	
+
 	var duplicates []string
 	for rows.Next() {
 		var path string
@@ -192,45 +192,45 @@ func checkDuplicateRecords(db *database.Database) error {
 		}
 		duplicates = append(duplicates, fmt.Sprintf("%s (%d copies)", path, count))
 	}
-	
+
 	if len(duplicates) > 0 {
 		return fmt.Errorf("found duplicate projects: %v", duplicates)
 	}
-	
+
 	return nil
 }
 
 func checkCacheConsistency(db *database.Database) error {
 	cache := database.NewDatabaseCache(db)
-	
+
 	// First, populate the cache with some data
 	projects, err := db.GetProjects(false, "")
 	if err != nil {
 		return fmt.Errorf("failed to get projects for cache test: %w", err)
 	}
-	
+
 	// Set cache data
 	if err := cache.SetProjects(projects); err != nil {
 		return fmt.Errorf("failed to set cache data: %w", err)
 	}
-	
+
 	// Test multiple cache operations
 	for i := 0; i < 10; i++ {
 		projects1, err := cache.GetProjects()
 		if err != nil {
 			return fmt.Errorf("cache get failed: %w", err)
 		}
-		
+
 		projects2, err := cache.GetProjects()
 		if err != nil {
 			return fmt.Errorf("cache get failed: %w", err)
 		}
-		
+
 		if len(projects1) != len(projects2) {
 			return fmt.Errorf("cache inconsistency: first call returned %d projects, second call returned %d", len(projects1), len(projects2))
 		}
 	}
-	
+
 	return nil
 }
 
@@ -285,13 +285,13 @@ func runConcurrencySafetyTest(db *database.Database) error {
 	// Run a simple concurrency test
 	var wg sync.WaitGroup
 	errors := make(chan error, 10)
-	
+
 	// Start 10 concurrent operations
 	for i := 0; i < 10; i++ {
 		wg.Add(1)
 		go func(id int) {
 			defer wg.Done()
-			
+
 			// Mix of reads and writes
 			for j := 0; j < 10; j++ {
 				// Read operation
@@ -300,7 +300,7 @@ func runConcurrencySafetyTest(db *database.Database) error {
 					errors <- fmt.Errorf("read failed: %w", err)
 					return
 				}
-				
+
 				// Write operation
 				project := &database.Project{
 					Path:      fmt.Sprintf("~/concurrency-test-%d-%d", id, j),
@@ -308,7 +308,7 @@ func runConcurrencySafetyTest(db *database.Database) error {
 					RemoteURL: fmt.Sprintf("https://github.com/user/concurrency-test-%d-%d.git", id, j),
 					Branch:    "main",
 				}
-				
+
 				err = db.UpsertProject(project)
 				if err != nil {
 					errors <- fmt.Errorf("write failed: %w", err)
@@ -317,14 +317,14 @@ func runConcurrencySafetyTest(db *database.Database) error {
 			}
 		}(i)
 	}
-	
+
 	wg.Wait()
 	close(errors)
-	
+
 	// Check for errors
 	for err := range errors {
 		return err
 	}
-	
+
 	return nil
 }

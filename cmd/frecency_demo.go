@@ -9,7 +9,7 @@ import (
 // DemoFrecencyScores demonstrates the frecency algorithm
 func DemoFrecencyScores() {
 	now := time.Now()
-	
+
 	scenarios := []struct {
 		name      string
 		frequency int
@@ -32,16 +32,16 @@ func DemoFrecencyScores() {
 		{"Very frequent (1 month ago)", 200, 30 * 24 * time.Hour},
 		{"Very frequent (6 months ago)", 200, 180 * 24 * time.Hour},
 	}
-	
+
 	fmt.Println("Frecency Score Demonstration")
 	fmt.Println("============================")
 	fmt.Printf("%-25s %-15s %-10s %-10s\n", "Scenario", "Age", "Frequency", "Score")
 	fmt.Println(strings.Repeat("-", 60))
-	
+
 	for _, s := range scenarios {
 		lastSeen := now.Add(-s.age)
 		score := calculateFrecencyScore(s.frequency, lastSeen, now)
-		
+
 		ageStr := formatAge(s.age)
 		fmt.Printf("%-25s %-15s %-10d %-10d\n", s.name, ageStr, s.frequency, score)
 	}
@@ -51,7 +51,7 @@ func formatAge(age time.Duration) string {
 	if age == 0 {
 		return "now"
 	}
-	
+
 	hours := age.Hours()
 	if hours < 1 {
 		return fmt.Sprintf("%.0fm ago", age.Minutes())

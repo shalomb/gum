@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/spf13/cobra"
 	"github.com/shalomb/gum/internal/database"
+	"github.com/spf13/cobra"
 )
 
 // projectsCmd represents the projects command
@@ -29,7 +29,7 @@ remote URLs or current branch information. Uses unified database for consistent 
 		clearCache, _ := cmd.Flags().GetBool("clear-cache")
 		verbose, _ := cmd.Flags().GetBool("verbose")
 		withGithub, _ := cmd.Flags().GetBool("with-github")
-		
+
 		if clearCache {
 			db, err := database.New()
 			if err != nil {
@@ -37,7 +37,7 @@ remote URLs or current branch information. Uses unified database for consistent 
 				os.Exit(1)
 			}
 			defer db.Close()
-			
+
 			cache := database.NewDatabaseCache(db)
 			if err := cache.ClearCache("projects"); err != nil {
 				fmt.Fprintf(os.Stderr, "Error clearing cache: %v\n", err)
@@ -46,7 +46,7 @@ remote URLs or current branch information. Uses unified database for consistent 
 			fmt.Println("Projects cache cleared")
 			return
 		}
-		
+
 		doListProjects(format, refresh, verbose, withGithub)
 	},
 }
@@ -72,7 +72,7 @@ var verboseMode bool
 
 func doListProjects(format string, refresh bool, verbose bool, withGithub bool) {
 	verboseMode = verbose
-	
+
 	// Initialize database
 	db, err := database.New()
 	if err != nil {
@@ -80,13 +80,13 @@ func doListProjects(format string, refresh bool, verbose bool, withGithub bool) 
 		os.Exit(1)
 	}
 	defer db.Close()
-	
+
 	// Initialize cache
 	cache := database.NewDatabaseCache(db)
-	
+
 	var projects []*database.Project
 	var err2 error
-	
+
 	if refresh {
 		// Force refresh - discover projects and update cache
 		projects, err2 = discoverAndCacheProjects(db, cache)
@@ -102,15 +102,15 @@ func doListProjects(format string, refresh bool, verbose bool, withGithub bool) 
 			os.Exit(1)
 		}
 	}
-	
+
 	// Convert database projects to output format
 	outputProjects := convertToOutputFormat(projects, withGithub)
-	
+
 	// Sort projects by path
 	sort.Slice(outputProjects, func(i, j int) bool {
 		return outputProjects[i].Path < outputProjects[j].Path
 	})
-	
+
 	// Show cache stats if verbose
 	if verbose {
 		stats, err := cache.GetCacheStats()
@@ -118,7 +118,7 @@ func doListProjects(format string, refresh bool, verbose bool, withGithub bool) 
 			fmt.Fprintf(os.Stderr, "Cache stats: %+v\n", stats)
 		}
 	}
-	
+
 	// Output based on format
 	switch format {
 	case "fzf":
@@ -138,13 +138,13 @@ func discoverAndCacheProjects(db *database.Database, cache *database.DatabaseCac
 	if err := loadProjectDirsFromConfig(db); err != nil {
 		fmt.Fprintf(os.Stderr, "Warning: failed to load config: %v\n", err)
 	}
-	
+
 	// Get project directories from database
 	projectDirs, err := db.GetProjectDirs()
 	if err != nil {
 		return nil, fmt.Errorf("failed to get project directories: %v", err)
 	}
-	
+
 	// Discover projects from directories
 	var allProjects []*database.Project
 	for _, dir := range projectDirs {
@@ -152,51 +152,51 @@ func discoverAndCacheProjects(db *database.Database, cache *database.DatabaseCac
 		for _, project := range projects {
 			// Convert to database format
 			dbProject := &database.Project{
-				Path:        project.Path,
-				Name:        filepath.Base(project.Path),
-				RemoteURL:   project.Remote,
-				Branch:      project.Branch,
+				Path:         project.Path,
+				Name:         filepath.Base(project.Path),
+				RemoteURL:    project.Remote,
+				Branch:       project.Branch,
 				LastModified: time.Now(),
-				GitCount:    1,
+				GitCount:     1,
 			}
-			
+
 			// Upsert to database
 			if err := db.UpsertProject(dbProject); err != nil {
 				fmt.Fprintf(os.Stderr, "Warning: failed to upsert project %s: %v\n", project.Path, err)
 				continue
 			}
-			
+
 			allProjects = append(allProjects, dbProject)
 		}
 	}
-	
+
 	// Update cache
 	if err := cache.SetProjects(allProjects); err != nil {
 		return nil, fmt.Errorf("failed to update cache: %v", err)
 	}
-	
+
 	return allProjects, nil
 }
 
 // convertToOutputFormat converts database projects to output format
 func convertToOutputFormat(projects []*database.Project, withGithub bool) []Project {
 	var outputProjects []Project
-	
+
 	for _, dbProject := range projects {
 		project := Project{
 			Path:   dbProject.Path,
 			Remote: dbProject.RemoteURL,
 			Branch: dbProject.Branch,
 		}
-		
+
 		// Add GitHub metadata if requested
 		if withGithub && dbProject.GitHubRepoID > 0 {
 			// TODO: Add GitHub metadata lookup
 		}
-		
+
 		outputProjects = append(outputProjects, project)
 	}
-	
+
 	return outputProjects
 }
 
@@ -266,16 +266,16 @@ func getProjectInfo(projectDir string) Project {
 	project := Project{
 		Path: projectDir,
 	}
-	
+
 	// Get Git remotes
 	remotes := getGitRemotes(projectDir)
 	if len(remotes) > 0 {
 		project.Remote = remotes[0] // Use first remote
 	}
-	
+
 	// Get current branch
 	project.Branch = getCurrentBranch(projectDir)
-	
+
 	return project
 }
 
@@ -287,12 +287,12 @@ func getGitRemotes(projectDir string) []string {
 	if err != nil {
 		return nil
 	}
-	
+
 	remote := strings.TrimSpace(string(output))
 	if remote == "" {
 		return nil
 	}
-	
+
 	return []string{remote}
 }
 
@@ -304,7 +304,7 @@ func getCurrentBranch(projectDir string) string {
 	if err != nil {
 		return ""
 	}
-	
+
 	return strings.TrimSpace(string(output))
 }
 
@@ -362,12 +362,12 @@ func outputProjectsJsonFormat(projects []Project) {
 // findGitProjects finds Git projects in multiple directories
 func findGitProjects(dirs []string) []Project {
 	var allProjects []Project
-	
+
 	for _, dir := range dirs {
 		projects := findGitProjectsInDir(dir)
 		allProjects = append(allProjects, projects...)
 	}
-	
+
 	return allProjects
 }
 
@@ -375,12 +375,12 @@ func findGitProjects(dirs []string) []Project {
 func levenshteinDistance(s1, s2 string) int {
 	r1, r2 := []rune(s1), []rune(s2)
 	rows, cols := len(r1)+1, len(r2)+1
-	
+
 	d := make([][]int, rows)
 	for i := range d {
 		d[i] = make([]int, cols)
 	}
-	
+
 	// Initialize first row and column
 	for i := 0; i < rows; i++ {
 		d[i][0] = i
@@ -388,7 +388,7 @@ func levenshteinDistance(s1, s2 string) int {
 	for j := 0; j < cols; j++ {
 		d[0][j] = j
 	}
-	
+
 	// Fill the matrix
 	for i := 1; i < rows; i++ {
 		for j := 1; j < cols; j++ {
@@ -396,7 +396,7 @@ func levenshteinDistance(s1, s2 string) int {
 			if r1[i-1] != r2[j-1] {
 				cost = 1
 			}
-			
+
 			d[i][j] = min3(
 				d[i-1][j]+1,      // deletion
 				d[i][j-1]+1,      // insertion
@@ -404,7 +404,7 @@ func levenshteinDistance(s1, s2 string) int {
 			)
 		}
 	}
-	
+
 	return d[rows-1][cols-1]
 }
 
