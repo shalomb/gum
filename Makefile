@@ -9,7 +9,7 @@ MAKEFILE      := $(realpath $(lastword $(MAKEFILE_LIST)))
 MAKEFLAGS     += --no-print-directory
 MAKEFLAGS     += --warn-undefined-variables
 THIS_DIR      := $(shell dirname $(MAKEFILE))
-THIS_PROJECT  := nq
+THIS_PROJECT  := gum
 
 # https://dustinrue.com/2021/08/parameters-in-a-makefile/
 # setup arguments
@@ -17,7 +17,7 @@ RUN_ARGS          := $(wordlist 2,$(words $(MAKECMDGOALS)),$(MAKECMDGOALS))
 # ...and turn them into do-nothing targets
 $(eval $(RUN_ARGS):;@:)
 
-.PHONY: build install install-user test test-unit test-integration test-coverage test-clean
+.PHONY: build install install-user lint test test-unit test-integration test-coverage test-clean
 
 build: build-env
 	go mod tidy
@@ -62,11 +62,13 @@ install-user: build
 	@echo "Make sure ~/.local/bin is in your PATH"
 	@echo "Add this to your shell profile: export PATH=\"$$HOME/.local/bin:\$$PATH\""
 
-init:
-	go mod init github.com/shalomb/gum
-
 build-env:
 	go mod download
+
+# Static checks (also run in CI)
+lint:
+	@test -z "$$(gofmt -l .)" || { gofmt -l .; echo "run gofmt -w ."; exit 1; }
+	go vet ./...
 
 # Run all unit tests (excluding integration tests)
 test-unit:
