@@ -2,17 +2,13 @@ package cmd
 
 import (
 	"os/exec"
-	"path/filepath"
 	"strings"
 	"testing"
 )
 
 func TestVersionCommand(t *testing.T) {
 	// Find the gum binary
-	gumPath, err := filepath.Abs("../gum")
-	if err != nil {
-		t.Fatalf("Failed to find gum binary: %v", err)
-	}
+	gumPath := buildGum(t)
 	
 	// Test basic version output
 	cmd := exec.Command(gumPath, "version")
@@ -46,10 +42,7 @@ func TestVersionCommand(t *testing.T) {
 
 func TestVersionCommandVerbose(t *testing.T) {
 	// Find the gum binary
-	gumPath, err := filepath.Abs("../gum")
-	if err != nil {
-		t.Fatalf("Failed to find gum binary: %v", err)
-	}
+	gumPath := buildGum(t)
 	
 	// Test verbose version output
 	cmd := exec.Command(gumPath, "version", "--verbose")
@@ -91,10 +84,7 @@ func TestVersionCommandVerbose(t *testing.T) {
 
 func TestVersionCommandShortFlag(t *testing.T) {
 	// Find the gum binary
-	gumPath, err := filepath.Abs("../gum")
-	if err != nil {
-		t.Fatalf("Failed to find gum binary: %v", err)
-	}
+	gumPath := buildGum(t)
 	
 	// Test short verbose flag
 	cmd := exec.Command(gumPath, "version", "-v")
@@ -113,10 +103,7 @@ func TestVersionCommandShortFlag(t *testing.T) {
 
 func TestVersionCommandHelp(t *testing.T) {
 	// Find the gum binary
-	gumPath, err := filepath.Abs("../gum")
-	if err != nil {
-		t.Fatalf("Failed to find gum binary: %v", err)
-	}
+	gumPath := buildGum(t)
 	
 	// Test help output
 	cmd := exec.Command(gumPath, "version", "--help")
