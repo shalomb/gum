@@ -95,7 +95,7 @@ func doUpdateDirs(format string, verbose bool, refresh bool) {
 	// Always fetch current process data
 	currentEntries := fetchDirs()
 
-	// Get historical data from database (cron jobs keep data fresh)
+	// ADR-0001: history comes from the index; only /proc is sampled live.
 	var historicalEntries []*DirEntry
 	if !refresh {
 		dbDirs, err := cache.GetDirs()

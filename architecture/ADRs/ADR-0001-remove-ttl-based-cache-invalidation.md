@@ -1,7 +1,8 @@
-# ADR-0001: Remove TTL-Based Cache Invalidation
+[← ADRs](README.md)
 
-## Status
-**ACCEPTED** - 2024-01-15
+# ADR-0001: Remove TTL-based cache invalidation
+
+**Status:** Accepted (2024-01-15) · **Guards:** `cmd/projects.go` read path, `cmd/dirs.go` read path
 
 ## Context
 
@@ -122,9 +123,8 @@ TTL-based cache invalidation creates several issues:
 
 ## References
 
-- [Product Vision](../README.md#product-vision)
-- [Architecture Documentation](../architecture.md)
-- [Architecture](../architecture.md)
+- [Vision](../../product/vision.md)
+- [Architecture](../../docs/architecture.md)
 
 ---
 

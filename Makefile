@@ -17,7 +17,7 @@ RUN_ARGS          := $(wordlist 2,$(words $(MAKECMDGOALS)),$(MAKECMDGOALS))
 # ...and turn them into do-nothing targets
 $(eval $(RUN_ARGS):;@:)
 
-.PHONY: build docs install install-user lint test test-unit test-integration test-coverage test-clean
+.PHONY: build check ci docs install install-user lint test test-unit test-integration test-coverage test-clean
 
 build: build-env
 	go mod tidy
@@ -68,6 +68,17 @@ build-env:
 # Regenerate docs/reference/commands.md from --help
 docs: build
 	./scripts/gen-command-reference.sh ./gum
+
+# Station: commit gate (R0-R1 + unit tests), offline
+check: lint test-unit-quiet
+
+# Station: merge gate (what CI runs)
+ci: lint
+	go test -race ./cmd/... ./internal/...
+	$(MAKE) build
+
+test-unit-quiet:
+	go test ./cmd/... ./internal/...
 
 # Static checks (also run in CI)
 lint:

@@ -14,7 +14,7 @@ session pickers and shell functions consume.
 
 | Principle | Consequence in the code |
 |---|---|
-| **The read path never scans the disk.** | `gum projects` and `gum dirs` read SQLite and print. Discovery only runs with `--refresh` or from cron. See [ADR-0001](adr/0001-remove-ttl-based-cache-invalidation.md). |
+| **The read path never scans the disk.** | `gum projects` and `gum dirs` read SQLite and print. Discovery only runs with `--refresh` or from cron. See [ADR-0001](../architecture/ADRs/ADR-0001-remove-ttl-based-cache-invalidation.md). |
 | **Slow work happens off the interactive path.** | `gum --crontab` prints a schedule for `--refresh`, `update` and `sync`, so the index is warm before you ask. |
 | **Plain text out, pipes in.** | Every listing command supports `--format default|simple|fzf|json`. |
 | **Local, single-user, zero config.** | One SQLite file under `$XDG_CACHE_HOME/gum/`; an optional `config.yaml` under `$XDG_CONFIG_HOME/gum/`. No daemon, no server. |
@@ -217,7 +217,7 @@ Kept here so the next change starts from the truth:
 
 ## Further reading
 
-* [ADR-0001: remove TTL-based cache invalidation](adr/0001-remove-ttl-based-cache-invalidation.md)
+* [ADR-0001: remove TTL-based cache invalidation](../architecture/ADRs/ADR-0001-remove-ttl-based-cache-invalidation.md)
 * [Concurrency and data integrity](architecture/concurrency.md)
 * [Database reference](database.md)
 * [Command reference](reference/commands.md)
