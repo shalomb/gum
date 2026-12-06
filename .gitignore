@@ -1,1 +1,11 @@
-gum
+# Build output
+/gum
+/dist/
+
+# Test artefacts
+coverage.out
+coverage.html
+*.test
+
+# Local agent state
+/.pi/
