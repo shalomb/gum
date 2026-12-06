@@ -81,9 +81,9 @@ func runStressTest() {
 	printStressTestResults(results, duration, monitor.GetStats(), tracker.GetStats())
 }
 
-func runConcurrentOperations(db *database.Database, tracker *database.ConcurrentOperationTracker) StressTestResults {
+func runConcurrentOperations(db *database.Database, tracker *database.ConcurrentOperationTracker) *StressTestResults {
 	var wg sync.WaitGroup
-	results := StressTestResults{
+	results := &StressTestResults{
 		Workers:    stressWorkers,
 		StartTime:  time.Now(),
 		Operations: make([]OperationResult, 0, stressWorkers*100),
@@ -96,7 +96,7 @@ func runConcurrentOperations(db *database.Database, tracker *database.Concurrent
 		wg.Add(1)
 		go func(workerID int) {
 			defer wg.Done()
-			runWorker(db, tracker, workerID, &results)
+			runWorker(db, tracker, workerID, results)
 		}(i)
 	}
 
@@ -249,7 +249,7 @@ type OperationResult struct {
 	Timestamp time.Time
 }
 
-func printStressTestResults(results StressTestResults, duration time.Duration, integrityStats database.IntegrityStats, operationStats database.OperationStats) {
+func printStressTestResults(results *StressTestResults, duration time.Duration, integrityStats database.IntegrityStats, operationStats database.OperationStats) {
 	fmt.Printf("📊 Stress Test Results\n")
 	fmt.Printf("=====================\n")
 	fmt.Printf("Duration: %v\n", duration)
