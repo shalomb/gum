@@ -9,3 +9,6 @@ coverage.html
 
 # Local agent state
 /.pi/
+
+# Git worktrees
+.worktrees/
