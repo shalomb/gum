@@ -1,12 +1,12 @@
-# Gum Database Reference
+# Kenno Database Reference
 
 ## Overview
 
-Gum uses SQLite3 as its persistent storage backend, providing ACID compliance, zero configuration, and excellent performance for CLI tools. This document provides a complete reference for the database schema, operations, and integration patterns.
+Kenno uses SQLite3 as its persistent storage backend, providing ACID compliance, zero configuration, and excellent performance for CLI tools. This document provides a complete reference for the database schema, operations, and integration patterns.
 
 ## Database Location
 
-- **Path**: `~/.cache/gum/gum.db` (XDG compliant)
+- **Path**: `~/.cache/kenno/kenno.db` (XDG compliant)
 - **Environment**: Respects `XDG_CACHE_HOME` environment variable
 - **Mode**: WAL (Write-Ahead Logging) for better concurrency
 - **Foreign Keys**: Enabled for data integrity
@@ -243,13 +243,13 @@ Migration process:
 
 ```bash
 # Analyze database performance
-sqlite3 ~/.cache/gum/gum.db "ANALYZE;"
+sqlite3 ~/.cache/kenno/kenno.db "ANALYZE;"
 
 # Check database integrity
-sqlite3 ~/.cache/gum/gum.db "PRAGMA integrity_check;"
+sqlite3 ~/.cache/kenno/kenno.db "PRAGMA integrity_check;"
 
 # Vacuum to reclaim space
-sqlite3 ~/.cache/gum/gum.db "VACUUM;"
+sqlite3 ~/.cache/kenno/kenno.db "VACUUM;"
 ```
 
 ## Troubleshooting
@@ -257,14 +257,14 @@ sqlite3 ~/.cache/gum/gum.db "VACUUM;"
 ### Common Issues
 
 1. **Database locked**: Usually resolves automatically with WAL mode
-2. **Corrupted database**: Delete `~/.cache/gum/gum.db` to recreate
-3. **Permission errors**: Ensure write access to `~/.cache/gum/`
+2. **Corrupted database**: Delete `~/.cache/kenno/kenno.db` to recreate
+3. **Permission errors**: Ensure write access to `~/.cache/kenno/`
 
 ### Debugging
 
 ```bash
 # Inspect database directly
-sqlite3 ~/.cache/gum/gum.db
+sqlite3 ~/.cache/kenno/kenno.db
 
 # Check table schemas
 .schema

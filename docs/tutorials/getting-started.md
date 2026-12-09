@@ -1,8 +1,8 @@
-# Getting Started with Gum
+# Getting Started with Kenno
 
-## What is Gum?
+## What is Kenno?
 
-Gum is a smart project discovery and management tool that automatically finds your Git repositories and provides fast access to them through a unified command-line interface.
+Kenno is a smart project discovery and management tool that automatically finds your Git repositories and provides fast access to them through a unified command-line interface.
 
 ## Quick Start
 
@@ -17,15 +17,15 @@ sudo apt-get install sqlite3
 
 #### Quick Install
 ```bash
-# Clone and install gum
+# Clone and install kenno
 git clone <repository>
-cd gum
+cd kenno
 make install
 ```
 
 This will automatically:
-- Build gum from source
-- Install to `~/.local/bin/gum` (user location)
+- Build kenno from source
+- Install to `~/.local/bin/kenno` (user location)
 - Set proper permissions
 - Provide PATH configuration guidance
 
@@ -48,8 +48,8 @@ make install
 **Manual Installation**
 ```bash
 make build
-cp gum ~/.local/bin/
-chmod +x ~/.local/bin/gum
+cp kenno ~/.local/bin/
+chmod +x ~/.local/bin/kenno
 ```
 
 #### PATH Configuration
@@ -75,7 +75,7 @@ set -gx PATH $HOME/.local/bin $PATH
 
 ```bash
 # Discover your projects automatically
-gum projects
+kenno projects
 
 # This will:
 # 1. Scan common directories for Git repositories
@@ -88,13 +88,13 @@ gum projects
 
 ```bash
 # Check installation
-gum version
+kenno version
 
 # See available commands
-gum help
+kenno help
 
 # Test project discovery
-gum projects --format simple
+kenno projects --format simple
 ```
 
 ### Example Output
@@ -105,57 +105,57 @@ gum projects --format simple
 ~/projects/my-app
 ~/projects/website
 
-gum: Auto-discovered 2 project directories
-gum: Generated config stub at ~/.config/gum/config.yaml
-gum: Edit the config to customize directory scanning
+kenno: Auto-discovered 2 project directories
+kenno: Generated config stub at ~/.config/kenno/config.yaml
+kenno: Edit the config to customize directory scanning
 ```
 
 ## Basic Commands
 
 ### List Projects
 ```bash
-gum projects                    # List all projects
-gum projects --format simple   # Simple format (one per line)
-gum projects --format json     # JSON output
+kenno projects                    # List all projects
+kenno projects --format simple   # Simple format (one per line)
+kenno projects --format json     # JSON output
 ```
 
 ### List Directories
 ```bash
-gum dirs                        # List frequently accessed directories
-gum dirs --verbose             # Show frecency scores
-gum dirs --demo                # Demonstrate frecency algorithm
-gum dirs --refresh             # Force refresh with current processes
+kenno dirs                        # List frequently accessed directories
+kenno dirs --verbose             # Show frecency scores
+kenno dirs --demo                # Demonstrate frecency algorithm
+kenno dirs --refresh             # Force refresh with current processes
 ```
 
 ### Search Projects
-gum leaves searching to your picker:
+kenno leaves searching to your picker:
 ```bash
-cd "$(gum projects --format simple | fzf --query api)"
+cd "$(kenno projects --format simple | fzf --query api)"
 ```
 
 ### Refresh Cache
 ```bash
-gum projects --refresh         # Force refresh of project discovery
-gum dirs --refresh             # Force refresh of directory tracking
+kenno projects --refresh         # Force refresh of project discovery
+kenno dirs --refresh             # Force refresh of directory tracking
 ```
 
 ### Crontab Automation
 ```bash
-gum --crontab                  # Generate ideal crontab configuration
+kenno --crontab                  # Generate ideal crontab configuration
 # Copy the output to your crontab: crontab -e
 ```
 
 ### Version Information
 ```bash
-gum version                     # Show basic version info
-gum version --verbose           # Show detailed build information
+kenno version                     # Show basic version info
+kenno version --verbose           # Show detailed build information
 ```
 
 ### GitHub Repository Sync
 ```bash
-gum sync --dry-run             # Test what would be synced
-gum sync --type full           # Sync all repositories (initial setup)
-gum sync --type incremental    # Sync only stale repositories (daily)
+kenno sync --dry-run             # Test what would be synced
+kenno sync --type full           # Sync all repositories (initial setup)
+kenno sync --type incremental    # Sync only stale repositories (daily)
 ```
 
 ## Troubleshooting
@@ -164,8 +164,8 @@ gum sync --type incremental    # Sync only stale repositories (daily)
 
 **Command not found**
 ```bash
-# Check if gum is installed
-which gum
+# Check if kenno is installed
+which kenno
 
 # If not found, check PATH
 echo $PATH | grep -q ".local/bin" || echo "~/.local/bin not in PATH"
@@ -177,10 +177,10 @@ export PATH="$HOME/.local/bin:$PATH"
 **Permission denied**
 ```bash
 # Check permissions
-ls -la ~/.local/bin/gum
+ls -la ~/.local/bin/kenno
 
 # Fix permissions if needed
-chmod +x ~/.local/bin/gum
+chmod +x ~/.local/bin/kenno
 ```
 
 **SQLite not found**
@@ -198,16 +198,16 @@ brew install sqlite3          # macOS
 ls -la ~/projects ~/code ~/dev
 
 # Force refresh discovery
-gum projects --refresh
+kenno projects --refresh
 ```
 
 **Config generation issues**
 ```bash
 # Check config directory
-ls -la ~/.config/gum/
+ls -la ~/.config/kenno/
 
 # Manually create if needed
-mkdir -p ~/.config/gum
+mkdir -p ~/.config/kenno
 ```
 
 ## Next Steps

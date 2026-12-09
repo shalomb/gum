@@ -2,14 +2,14 @@
 apiVersion: backstage.io/v1alpha1
 kind: Component
 metadata:
-  name: gum
+  name: kenno
   description: Index, rank and jump to your Git projects and working directories
   tags: [go, cli, sqlite, fzf]
   links:
-    - url: https://github.com/shalomb/gum
+    - url: https://github.com/shalomb/kenno
       title: Source
   annotations:
-    github.com/project-slug: shalomb/gum
+    github.com/project-slug: shalomb/kenno
     declarative-repo/conforms-to: "declarative-repo@0.1"
     declarative-repo/level: "L1"
     # Plane map: role -> path(s). Empty = role not used here.

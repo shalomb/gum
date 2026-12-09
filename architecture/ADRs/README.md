@@ -2,7 +2,7 @@
 
 # ADRs
 
-Decisions that shape gum. New ADRs copy [ADR-0000](ADR-0000-template.md).
+Decisions that shape kenno. New ADRs copy [ADR-0000](ADR-0000-template.md).
 
 | ID | Decision | Status |
 |---|---|---|

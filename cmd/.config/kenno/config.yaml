@@ -1,6 +1,6 @@
-# Gum Configuration
+# Kenno Configuration
 # This file was auto-generated based on discovered project directories
-# Edit this file to customize which directories gum scans for Git repositories
+# Edit this file to customize which directories kenno scans for Git repositories
 
 projects:
   - ~/projects  # 0 Git repositories

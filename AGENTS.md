@@ -1,5 +1,7 @@
 # AGENTS.md
 
+This tool is **kenno** (formerly `gum`). It is not [charmbracelet/gum](https://github.com/charmbracelet/gum); never apply Charm's flags or docs here.
+
 Idiomatic Go applies unless an ADR says otherwise.
 Plane map and ladder commands: [catalog-info.yaml](catalog-info.yaml).
 Terms: [GLOSSARY.md](GLOSSARY.md).

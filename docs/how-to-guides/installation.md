@@ -2,7 +2,7 @@
 
 ## Overview
 
-Gum provides multiple installation methods designed to be user-friendly and follow XDG conventions. The installation process prioritizes user directories over system-wide installation to avoid requiring sudo privileges.
+Kenno provides multiple installation methods designed to be user-friendly and follow XDG conventions. The installation process prioritizes user directories over system-wide installation to avoid requiring sudo privileges.
 
 ## Quick Installation
 
@@ -31,17 +31,17 @@ sudo pacman -S sqlite3
 
 ```bash
 # Clone repository
-git clone https://github.com/shalomb/gum.git
-cd gum
+git clone https://github.com/shalomb/kenno.git
+cd kenno
 
 # Install (prefers user location)
 make install
 ```
 
 This will:
-1. Build gum from source
-2. Install to `~/.local/bin/gum` (if directory exists)
-3. Fall back to `/usr/local/bin/gum` (may require sudo)
+1. Build kenno from source
+2. Install to `~/.local/bin/kenno` (if directory exists)
+3. Fall back to `/usr/local/bin/kenno` (may require sudo)
 4. Set proper executable permissions
 5. Provide PATH configuration guidance
 
@@ -56,7 +56,7 @@ make install-user
 
 This method:
 - Creates `~/.local/bin/` if it doesn't exist
-- Installs gum to user directory
+- Installs kenno to user directory
 - Never requires sudo
 - Provides PATH setup instructions
 
@@ -64,8 +64,8 @@ This method:
 ```bash
 make build
 mkdir -p ~/.local/bin
-cp gum ~/.local/bin/
-chmod +x ~/.local/bin/gum
+cp kenno ~/.local/bin/
+chmod +x ~/.local/bin/kenno
 ```
 
 ### System Installation
@@ -84,8 +84,8 @@ This method:
 **Manual System Installation**
 ```bash
 make build
-sudo cp gum /usr/local/bin/
-sudo chmod +x /usr/local/bin/gum
+sudo cp kenno /usr/local/bin/
+sudo chmod +x /usr/local/bin/kenno
 ```
 
 ## PATH Configuration
@@ -96,8 +96,8 @@ sudo chmod +x /usr/local/bin/gum
 # Check if ~/.local/bin is in PATH
 echo $PATH | grep -q ".local/bin" && echo "✓ ~/.local/bin in PATH" || echo "✗ ~/.local/bin not in PATH"
 
-# Check where gum is installed
-which gum
+# Check where kenno is installed
+which kenno
 ```
 
 ### Add to PATH
@@ -138,26 +138,26 @@ exec $SHELL
 
 ```bash
 # Check version
-gum version
+kenno version
 
 # Check help
-gum help
+kenno help
 
 # Test project discovery
-gum projects --help
+kenno projects --help
 ```
 
 ### Expected Output
 
 ```bash
-$ gum version
+$ kenno version
 version called
 
-$ gum help
-Gum - Smart project discovery and management
+$ kenno help
+Kenno - Smart project discovery and management
 
 Usage:
-  gum [command]
+  kenno [command]
 
 Available Commands:
   clone       Intelligently clone GitHub repositories
@@ -178,8 +178,8 @@ Available Commands:
 **Command not found after installation**
 ```bash
 # Check installation location
-ls -la ~/.local/bin/gum
-ls -la /usr/local/bin/gum
+ls -la ~/.local/bin/kenno
+ls -la /usr/local/bin/kenno
 
 # Check PATH
 echo $PATH
@@ -191,10 +191,10 @@ export PATH="$HOME/.local/bin:$PATH"
 **Permission denied**
 ```bash
 # Check permissions
-ls -la ~/.local/bin/gum
+ls -la ~/.local/bin/kenno
 
 # Fix permissions
-chmod +x ~/.local/bin/gum
+chmod +x ~/.local/bin/kenno
 ```
 
 **Build failures**
@@ -229,17 +229,17 @@ ls -la ~/.cache/
 ls -la ~/.local/share/
 
 # Create directories if needed
-mkdir -p ~/.cache/gum
-mkdir -p ~/.local/share/gum
+mkdir -p ~/.cache/kenno
+mkdir -p ~/.local/share/kenno
 ```
 
 **Configuration issues**
 ```bash
 # Check config directory
-ls -la ~/.config/gum/
+ls -la ~/.config/kenno/
 
 # Create if missing
-mkdir -p ~/.config/gum
+mkdir -p ~/.config/kenno
 ```
 
 ## Advanced Installation
@@ -249,13 +249,13 @@ mkdir -p ~/.config/gum
 **Build with custom flags**
 ```bash
 # Build with race detection
-go build -race -o gum
+go build -race -o kenno
 
 # Build with optimizations
-go build -ldflags="-s -w" -o gum
+go build -ldflags="-s -w" -o kenno
 
 # Build for different architecture
-GOOS=linux GOARCH=amd64 go build -o gum-linux-amd64
+GOOS=linux GOARCH=amd64 go build -o kenno-linux-amd64
 ```
 
 ### Development Installation
@@ -263,8 +263,8 @@ GOOS=linux GOARCH=amd64 go build -o gum-linux-amd64
 **Development setup**
 ```bash
 # Clone repository
-git clone https://github.com/shalomb/gum.git
-cd gum
+git clone https://github.com/shalomb/kenno.git
+cd kenno
 
 # Install dependencies
 go mod download
@@ -285,21 +285,21 @@ RUN apk add --no-cache sqlite3-dev gcc musl-dev
 WORKDIR /app
 COPY . .
 RUN go mod download
-RUN go build -o gum
+RUN go build -o kenno
 
 FROM alpine:latest
 RUN apk add --no-cache sqlite3
-COPY --from=builder /app/gum /usr/local/bin/gum
-ENTRYPOINT ["gum"]
+COPY --from=builder /app/kenno /usr/local/bin/kenno
+ENTRYPOINT ["kenno"]
 ```
 
 **Podman**
 ```bash
 # Build container
-podman build -t gum .
+podman build -t kenno .
 
 # Run container
-podman run -v ~/.config:/root/.config -v ~/.cache:/root/.cache gum projects
+podman run -v ~/.config:/root/.config -v ~/.cache:/root/.cache kenno projects
 ```
 
 ## Uninstallation
@@ -308,37 +308,37 @@ podman run -v ~/.config:/root/.config -v ~/.cache:/root/.cache gum projects
 
 ```bash
 # Remove from user location
-rm ~/.local/bin/gum
+rm ~/.local/bin/kenno
 
 # Remove from system location
-sudo rm /usr/local/bin/gum
+sudo rm /usr/local/bin/kenno
 ```
 
 ### Clean Configuration
 
 ```bash
 # Remove configuration
-rm -rf ~/.config/gum/
+rm -rf ~/.config/kenno/
 
 # Remove cache
-rm -rf ~/.cache/gum/
+rm -rf ~/.cache/kenno/
 
 # Remove data
-rm -rf ~/.local/share/gum/
+rm -rf ~/.local/share/kenno/
 
 # Remove state
-rm -rf ~/.local/state/gum/
+rm -rf ~/.local/state/kenno/
 ```
 
 ### Complete Cleanup
 
 ```bash
 # Remove everything
-rm ~/.local/bin/gum
-rm -rf ~/.config/gum/
-rm -rf ~/.cache/gum/
-rm -rf ~/.local/share/gum/
-rm -rf ~/.local/state/gum/
+rm ~/.local/bin/kenno
+rm -rf ~/.config/kenno/
+rm -rf ~/.cache/kenno/
+rm -rf ~/.local/share/kenno/
+rm -rf ~/.local/state/kenno/
 ```
 
 ## Best Practices
