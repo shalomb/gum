@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/shalomb/gum/internal/paths"
+	"github.com/shalomb/kenno/internal/paths"
 )
 
 // CacheEntry represents a cached item with metadata
@@ -19,7 +19,7 @@ type CacheEntry struct {
 	TTL       time.Duration `json:"ttl"`
 }
 
-// Cache manages file-based caching for gum commands
+// Cache manages file-based caching for kenno commands
 type Cache struct {
 	baseDir string
 }

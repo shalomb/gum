@@ -7,11 +7,11 @@ import (
 )
 
 func TestVersionCommand(t *testing.T) {
-	// Find the gum binary
-	gumPath := buildGum(t)
+	// Find the kenno binary
+	kennoPath := buildKenno(t)
 
 	// Test basic version output
-	cmd := exec.Command(gumPath, "version")
+	cmd := exec.Command(kennoPath, "version")
 	output, err := cmd.Output()
 	if err != nil {
 		t.Fatalf("version command failed: %v", err)
@@ -21,7 +21,7 @@ func TestVersionCommand(t *testing.T) {
 
 	// Check that all required fields are present
 	requiredFields := []string{
-		"gum version",
+		"kenno version",
 		"Git commit:",
 		"Build date:",
 		"Go version:",
@@ -41,11 +41,11 @@ func TestVersionCommand(t *testing.T) {
 }
 
 func TestVersionCommandVerbose(t *testing.T) {
-	// Find the gum binary
-	gumPath := buildGum(t)
+	// Find the kenno binary
+	kennoPath := buildKenno(t)
 
 	// Test verbose version output
-	cmd := exec.Command(gumPath, "version", "--verbose")
+	cmd := exec.Command(kennoPath, "version", "--verbose")
 	output, err := cmd.Output()
 	if err != nil {
 		t.Fatalf("version --verbose command failed: %v", err)
@@ -68,7 +68,7 @@ func TestVersionCommandVerbose(t *testing.T) {
 
 	// Check that basic fields are still present
 	basicFields := []string{
-		"gum version",
+		"kenno version",
 		"Git commit:",
 		"Build date:",
 		"Go version:",
@@ -83,11 +83,11 @@ func TestVersionCommandVerbose(t *testing.T) {
 }
 
 func TestVersionCommandShortFlag(t *testing.T) {
-	// Find the gum binary
-	gumPath := buildGum(t)
+	// Find the kenno binary
+	kennoPath := buildKenno(t)
 
 	// Test short verbose flag
-	cmd := exec.Command(gumPath, "version", "-v")
+	cmd := exec.Command(kennoPath, "version", "-v")
 	output, err := cmd.Output()
 	if err != nil {
 		t.Fatalf("version -v command failed: %v", err)
@@ -102,11 +102,11 @@ func TestVersionCommandShortFlag(t *testing.T) {
 }
 
 func TestVersionCommandHelp(t *testing.T) {
-	// Find the gum binary
-	gumPath := buildGum(t)
+	// Find the kenno binary
+	kennoPath := buildKenno(t)
 
 	// Test help output
-	cmd := exec.Command(gumPath, "version", "--help")
+	cmd := exec.Command(kennoPath, "version", "--help")
 	output, err := cmd.Output()
 	if err != nil {
 		t.Fatalf("version --help command failed: %v", err)

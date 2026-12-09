@@ -8,7 +8,7 @@ import (
 	"os"
 	"sync"
 
-	"github.com/shalomb/gum/internal/database"
+	"github.com/shalomb/kenno/internal/database"
 	"github.com/spf13/cobra"
 )
 
@@ -27,9 +27,9 @@ This command performs comprehensive integrity checks:
 - Concurrent operation safety
 
 Examples:
-  gum integrity check
-  gum integrity monitor --duration 60s
-  gum integrity stress --workers 20`,
+  kenno integrity check
+  kenno integrity monitor --duration 60s
+  kenno integrity stress --workers 20`,
 
 	Run: func(cmd *cobra.Command, args []string) {
 		checkIntegrity()

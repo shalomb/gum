@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/shalomb/gum/internal/cache"
+	"github.com/shalomb/kenno/internal/cache"
 	"github.com/spf13/cobra"
 )
 
@@ -30,7 +30,7 @@ var (
 var dirsCacheCmd = &cobra.Command{
 	Use:   "dirs-cache",
 	Short: "Manage project directories cache",
-	Long: `Manage the cache of project directories that gum scans for Git repositories.
+	Long: `Manage the cache of project directories that kenno scans for Git repositories.
 
 This command allows you to:
 - List currently cached project directories

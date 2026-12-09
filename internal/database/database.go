@@ -10,12 +10,12 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/shalomb/gum/internal/paths"
+	"github.com/shalomb/kenno/internal/paths"
 
 	_ "github.com/mattn/go-sqlite3"
 )
 
-// Database represents the gum SQLite database
+// Database represents the kenno SQLite database
 type Database struct {
 	db     *sql.DB
 	dbPath string

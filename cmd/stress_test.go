@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/shalomb/gum/internal/database"
+	"github.com/shalomb/kenno/internal/database"
 	"github.com/spf13/cobra"
 )
 
@@ -25,15 +25,15 @@ var stressTestCmd = &cobra.Command{
 	Short: "Run database stress test to verify concurrency and integrity",
 	Long: `Run comprehensive stress tests to verify database integrity under concurrent operations.
 
-This command simulates multiple gum processes running simultaneously and verifies:
+This command simulates multiple kenno processes running simultaneously and verifies:
 - Data consistency under concurrent reads/writes
 - Cache integrity under load
 - Database integrity after operations
 - No data corruption or race conditions
 
 Examples:
-  gum stress-test --workers 10 --duration 30s
-  gum stress-test --workers 50 --operations 1000`,
+  kenno stress-test --workers 10 --duration 30s
+  kenno stress-test --workers 50 --operations 1000`,
 
 	Run: func(cmd *cobra.Command, args []string) {
 		runStressTest()

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/shalomb/gum/internal/database"
+	"github.com/shalomb/kenno/internal/database"
 )
 
 // TestMigrationIntegration tests the complete migration process
@@ -379,7 +379,7 @@ func TestBugReproduction(t *testing.T) {
 	projectsBytes, _ := json.Marshal(projectsJSON)
 	os.WriteFile(filepath.Join(cacheDir, "projects.json"), projectsBytes, 0644)
 
-	// project-dirs.json only has 3 projects (simulating gum update interference)
+	// project-dirs.json only has 3 projects (simulating kenno update interference)
 	projectDirsData := []map[string]interface{}{
 		{"Path": "~/projects", "LastScanned": time.Now().Format(time.RFC3339), "GitCount": 3},
 	}

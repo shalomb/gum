@@ -9,30 +9,30 @@ import (
 )
 
 var (
-	gumBinOnce sync.Once
-	gumBinPath string
-	gumBinErr  error
+	kennoBinOnce sync.Once
+	kennoBinPath string
+	kennoBinErr  error
 )
 
-// buildGum compiles the gum binary once per test run into a temp dir so
+// buildKenno compiles the kenno binary once per test run into a temp dir so
 // black-box CLI tests never depend on a stale binary in the repo root.
-func buildGum(t *testing.T) string {
+func buildKenno(t *testing.T) string {
 	t.Helper()
-	gumBinOnce.Do(func() {
-		dir, err := os.MkdirTemp("", "gum-test-bin-")
+	kennoBinOnce.Do(func() {
+		dir, err := os.MkdirTemp("", "kenno-test-bin-")
 		if err != nil {
-			gumBinErr = err
+			kennoBinErr = err
 			return
 		}
-		gumBinPath = filepath.Join(dir, "gum")
-		out, err := exec.Command("go", "build", "-o", gumBinPath, "..").CombinedOutput()
+		kennoBinPath = filepath.Join(dir, "kenno")
+		out, err := exec.Command("go", "build", "-o", kennoBinPath, "..").CombinedOutput()
 		if err != nil {
-			gumBinErr = err
+			kennoBinErr = err
 			t.Logf("go build output:\n%s", out)
 		}
 	})
-	if gumBinErr != nil {
-		t.Fatalf("failed to build gum binary: %v", gumBinErr)
+	if kennoBinErr != nil {
+		t.Fatalf("failed to build kenno binary: %v", kennoBinErr)
 	}
-	return gumBinPath
+	return kennoBinPath
 }

@@ -11,7 +11,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/shalomb/gum/internal/cache"
+	"github.com/shalomb/kenno/internal/cache"
 	"github.com/spf13/cobra"
 )
 
@@ -33,9 +33,9 @@ This command:
 - Creates appropriate directory structure
 
 Examples:
-  gum clone shalomb/gum
-  gum clone https://github.com/shalomb/gum.git
-  gum clone --suggest shalomb/gum  # Just suggest, don't clone`,
+  kenno clone shalomb/kenno
+  kenno clone https://github.com/shalomb/kenno.git
+  kenno clone --suggest shalomb/kenno  # Just suggest, don't clone`,
 	Args: cobra.ExactArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
 		repo := args[0]
@@ -57,7 +57,7 @@ Examples:
 		if cloneSuggest {
 			// Just show what would happen
 			fmt.Printf("Repository %s would be cloned to: %s\n", normalizedRepo, targetPath)
-			fmt.Printf("After cloning, run: gum dirs --refresh\n")
+			fmt.Printf("After cloning, run: kenno dirs --refresh\n")
 			return
 		}
 
@@ -275,5 +275,5 @@ func cloneRepo(repo, targetPath string) {
 	}
 
 	fmt.Printf("Successfully cloned to: %s\n", targetPath)
-	fmt.Printf("After cloning, run: gum dirs --refresh\n")
+	fmt.Printf("After cloning, run: kenno dirs --refresh\n")
 }

@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/shalomb/gum/internal/cache"
+	"github.com/shalomb/kenno/internal/cache"
 	"github.com/spf13/cobra"
 )
 

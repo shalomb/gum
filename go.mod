@@ -1,4 +1,4 @@
-module github.com/shalomb/gum
+module github.com/shalomb/kenno
 
 go 1.21.5
 

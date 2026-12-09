@@ -14,7 +14,7 @@ import (
 	"time"
 
 	_ "github.com/mattn/go-sqlite3"
-	"github.com/shalomb/gum/internal/github"
+	"github.com/shalomb/kenno/internal/github"
 	"github.com/spf13/cobra"
 )
 
@@ -56,7 +56,7 @@ func init() {
 }
 
 func doSync() error {
-	fmt.Printf("🔄 Starting gum sync (%s mode)\n", syncType)
+	fmt.Printf("🔄 Starting kenno sync (%s mode)\n", syncType)
 	fmt.Println()
 
 	// Initialize GitHub client

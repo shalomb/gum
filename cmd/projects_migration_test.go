@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/shalomb/gum/internal/database"
+	"github.com/shalomb/kenno/internal/database"
 )
 
 func TestMigrationFixesCacheInconsistency(t *testing.T) {
@@ -26,7 +26,7 @@ func TestMigrationFixesCacheInconsistency(t *testing.T) {
 	os.Setenv("XDG_CACHE_HOME", tempDir)
 
 	// Create test JSON cache files that simulate the bug
-	cacheDir := filepath.Join(tempDir, "gum")
+	cacheDir := filepath.Join(tempDir, "kenno")
 	os.MkdirAll(cacheDir, 0755)
 
 	// Create projects.json with many projects
@@ -164,7 +164,7 @@ func TestConcurrentAccessAfterMigration(t *testing.T) {
 	os.Setenv("XDG_CACHE_HOME", tempDir)
 
 	// Initialize database
-	cacheDir := filepath.Join(tempDir, "gum")
+	cacheDir := filepath.Join(tempDir, "kenno")
 	os.MkdirAll(cacheDir, 0755)
 
 	db, err := database.New()
@@ -256,7 +256,7 @@ func TestMigrationRollback(t *testing.T) {
 	os.Setenv("XDG_CACHE_HOME", tempDir)
 
 	// Create test JSON cache files
-	cacheDir := filepath.Join(tempDir, "gum")
+	cacheDir := filepath.Join(tempDir, "kenno")
 	os.MkdirAll(cacheDir, 0755)
 
 	projectsJSON := `{
