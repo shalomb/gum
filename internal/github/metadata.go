@@ -140,7 +140,7 @@ type githubTransport struct {
 func (t *githubTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	req.Header.Set("Authorization", "Bearer "+t.token)
 	req.Header.Set("Accept", "application/vnd.github.v3+json")
-	req.Header.Set("User-Agent", "gum/1.0")
+	req.Header.Set("User-Agent", "kenno/1.0")
 
 	return t.base.RoundTrip(req)
 }

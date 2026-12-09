@@ -30,7 +30,7 @@ func TestIntegration(t *testing.T) {
 	os.Setenv("XDG_CONFIG_HOME", tempDir)
 
 	// Build the test binary
-	testBinary := filepath.Join(tempDir, "gum-test")
+	testBinary := filepath.Join(tempDir, "kenno-test")
 	cmd := exec.Command("go", "build", "-o", testBinary, ".")
 	err := cmd.Run()
 	if err != nil {
@@ -236,7 +236,7 @@ func TestDatabaseIntegration(t *testing.T) {
 	os.Setenv("XDG_CACHE_HOME", tempDir)
 
 	// Build the test binary
-	testBinary := filepath.Join(tempDir, "gum-test")
+	testBinary := filepath.Join(tempDir, "kenno-test")
 	cmd := exec.Command("go", "build", "-o", testBinary, ".")
 	err := cmd.Run()
 	if err != nil {
@@ -253,7 +253,7 @@ func TestDatabaseIntegration(t *testing.T) {
 		}
 
 		// Check that database file was created
-		dbPath := filepath.Join(tempDir, "gum", "gum.db")
+		dbPath := filepath.Join(tempDir, "kenno", "kenno.db")
 		if _, err := os.Stat(dbPath); os.IsNotExist(err) {
 			t.Errorf("Database file was not created at %s", dbPath)
 		}
@@ -350,7 +350,7 @@ func TestXDGCompliance(t *testing.T) {
 			}
 
 			// Build and run test binary
-			testBinary := filepath.Join(tempDir, "gum-test")
+			testBinary := filepath.Join(tempDir, "kenno-test")
 			cmd := exec.Command("go", "build", "-o", testBinary, ".")
 			err := cmd.Run()
 			if err != nil {

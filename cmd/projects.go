@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/shalomb/gum/internal/database"
+	"github.com/shalomb/kenno/internal/database"
 	"github.com/spf13/cobra"
 )
 

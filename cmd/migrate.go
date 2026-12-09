@@ -8,7 +8,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/shalomb/gum/internal/database"
+	"github.com/shalomb/kenno/internal/database"
 	"github.com/spf13/cobra"
 )
 
@@ -30,7 +30,7 @@ This command will:
 - Backup original JSON files
 - Update the database schema to v2
 
-After migration, all gum commands will use the database instead of JSON files.`,
+After migration, all kenno commands will use the database instead of JSON files.`,
 
 	Run: func(cmd *cobra.Command, args []string) {
 		if migrateRollback {
@@ -113,8 +113,8 @@ func runMigration() error {
 	}
 
 	fmt.Println("Migration completed successfully!")
-	fmt.Println("You can now use 'gum projects-v2' to test the new system.")
-	fmt.Println("Once confirmed working, you can replace 'gum projects' with the new implementation.")
+	fmt.Println("You can now use 'kenno projects-v2' to test the new system.")
+	fmt.Println("Once confirmed working, you can replace 'kenno projects' with the new implementation.")
 
 	return nil
 }

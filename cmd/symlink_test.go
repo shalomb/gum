@@ -8,7 +8,7 @@ import (
 
 func TestFindGitProjectsInDir_Symlinks(t *testing.T) {
 	// Create temporary directories for testing
-	tmpDir, err := os.MkdirTemp("", "gum-test-")
+	tmpDir, err := os.MkdirTemp("", "kenno-test-")
 	if err != nil {
 		t.Fatal(err)
 	}

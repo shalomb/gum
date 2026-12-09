@@ -14,7 +14,7 @@ import (
 	"time"
 
 	ps "github.com/mitchellh/go-ps"
-	"github.com/shalomb/gum/internal/database"
+	"github.com/shalomb/kenno/internal/database"
 	log "github.com/sirupsen/logrus"
 	"github.com/spf13/cobra"
 )

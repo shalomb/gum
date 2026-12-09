@@ -40,7 +40,7 @@ func init() {
 }
 
 func showVersion() {
-	fmt.Printf("gum version %s\n", Version)
+	fmt.Printf("kenno version %s\n", Version)
 	fmt.Printf("  Git commit: %s\n", GitCommit)
 	fmt.Printf("  Build date: %s\n", BuildDate)
 	fmt.Printf("  Go version: %s\n", GoVersion)

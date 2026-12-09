@@ -15,7 +15,7 @@ var updateCmd = &cobra.Command{
 	Short: "Update project and directory caches (alias for sync)",
 	Long: `Update project and directory caches with the latest information.
 
-This command is an alias for 'gum sync' and follows package manager conventions
+This command is an alias for 'kenno sync' and follows package manager conventions
 like 'apt update', 'dnf update', etc. It refreshes:
 
 - Project discovery cache (locate + filesystem scan)
@@ -24,10 +24,10 @@ like 'apt update', 'dnf update', etc. It refreshes:
 - Local repository synchronization
 
 Examples:
-  gum update                    # Full update (equivalent to 'gum sync')
-  gum update --type incremental # Incremental update only
-  gum update --type repos       # Update local repositories only
-  gum update --dry-run          # Show what would be updated`,
+  kenno update                    # Full update (equivalent to 'kenno sync')
+  kenno update --type incremental # Incremental update only
+  kenno update --type repos       # Update local repositories only
+  kenno update --dry-run          # Show what would be updated`,
 	Run: func(cmd *cobra.Command, args []string) {
 		// Delegate to sync command
 		syncCmd.Run(cmd, args)

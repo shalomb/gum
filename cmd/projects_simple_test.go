@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/shalomb/gum/internal/database"
+	"github.com/shalomb/kenno/internal/database"
 )
 
 func TestProjectsCommandSimple(t *testing.T) {

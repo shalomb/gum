@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/shalomb/gum/internal/database"
-	"github.com/shalomb/gum/internal/paths"
+	"github.com/shalomb/kenno/internal/database"
+	"github.com/shalomb/kenno/internal/paths"
 	"gopkg.in/yaml.v3"
 )
 
@@ -21,7 +21,7 @@ func getCacheDir() string { return paths.CacheDir() }
 // getDatabasePath returns the database file path
 func getDatabasePath() string { return paths.DatabasePath() }
 
-// Config represents the gum configuration structure
+// Config represents the kenno configuration structure
 type Config struct {
 	Projects []string `yaml:"projects"`
 }

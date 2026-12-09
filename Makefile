@@ -9,7 +9,7 @@ MAKEFILE      := $(realpath $(lastword $(MAKEFILE_LIST)))
 MAKEFLAGS     += --no-print-directory
 MAKEFLAGS     += --warn-undefined-variables
 THIS_DIR      := $(shell dirname $(MAKEFILE))
-THIS_PROJECT  := gum
+THIS_PROJECT  := kenno
 
 # https://dustinrue.com/2021/08/parameters-in-a-makefile/
 # setup arguments
@@ -17,65 +17,53 @@ RUN_ARGS          := $(wordlist 2,$(words $(MAKECMDGOALS)),$(MAKECMDGOALS))
 # ...and turn them into do-nothing targets
 $(eval $(RUN_ARGS):;@:)
 
-.PHONY: build check ci docs install install-user lint test test-unit test-integration test-coverage test-clean
+.PHONY: test-scripts build check ci docs install install-user lint test test-unit test-integration test-coverage test-clean
 
 build: build-env
 	go mod tidy
-	go build -ldflags "$(LDFLAGS)" -o gum
+	go build -ldflags "$(LDFLAGS)" -o kenno
 
 # Build flags for version information
 GIT_COMMIT := $(shell git rev-parse --short HEAD 2>/dev/null || echo "unknown")
 BUILD_DATE := $(shell date -u +"%Y-%m-%dT%H:%M:%SZ")
 VERSION := $(shell git describe --tags --always --dirty 2>/dev/null || echo "dev")
 
-LDFLAGS := -X 'github.com/shalomb/gum/cmd.Version=$(VERSION)' \
-           -X 'github.com/shalomb/gum/cmd.GitCommit=$(GIT_COMMIT)' \
-           -X 'github.com/shalomb/gum/cmd.BuildDate=$(BUILD_DATE)'
+LDFLAGS := -X 'github.com/shalomb/kenno/cmd.Version=$(VERSION)' \
+           -X 'github.com/shalomb/kenno/cmd.GitCommit=$(GIT_COMMIT)' \
+           -X 'github.com/shalomb/kenno/cmd.BuildDate=$(BUILD_DATE)'
 
 install: build
-	@# Prefer user location first, fall back to system location
+	@# Prefer ~/.local/bin, else /usr/local/bin (with sudo if needed)
 	@if [ -d "$$HOME/.local/bin" ]; then \
-		echo "Installing to ~/.local/bin"; \
-		cp gum $$HOME/.local/bin/; \
-		chmod +x $$HOME/.local/bin/gum; \
-		echo "gum installed to $$HOME/.local/bin/gum"; \
-		echo "Make sure ~/.local/bin is in your PATH"; \
-	elif [ -w "/usr/local/bin" ]; then \
-		echo "Installing to /usr/local/bin"; \
-		cp gum /usr/local/bin/; \
-		chmod +x /usr/local/bin/gum; \
-		echo "gum installed to /usr/local/bin/gum"; \
+		./scripts/install.sh kenno "$$HOME/.local/bin"; \
+	elif [ -w /usr/local/bin ]; then \
+		./scripts/install.sh kenno /usr/local/bin; \
 	else \
-		echo "Installing to /usr/local/bin (requires sudo)"; \
-		sudo cp gum /usr/local/bin/; \
-		sudo chmod +x /usr/local/bin/gum; \
-		echo "gum installed to /usr/local/bin/gum"; \
+		sudo ./scripts/install.sh kenno /usr/local/bin; \
 	fi
 
 install-user: build
-	@# Install to user location, creating directory if needed
-	@mkdir -p $$HOME/.local/bin
-	@echo "Installing to ~/.local/bin"
-	@cp gum $$HOME/.local/bin/
-	@chmod +x $$HOME/.local/bin/gum
-	@echo "gum installed to $$HOME/.local/bin/gum"
+	@mkdir -p "$$HOME/.local/bin"
+	@./scripts/install.sh kenno "$$HOME/.local/bin"
 	@echo "Make sure ~/.local/bin is in your PATH"
-	@echo "Add this to your shell profile: export PATH=\"$$HOME/.local/bin:\$$PATH\""
 
 build-env:
 	go mod download
 
 # Regenerate docs/reference/commands.md from --help
 docs: build
-	./scripts/gen-command-reference.sh ./gum
+	./scripts/gen-command-reference.sh ./kenno
 
 # Station: commit gate (R0-R1 + unit tests), offline
-check: lint test-unit-quiet
+check: lint test-unit-quiet test-scripts
 
 # Station: merge gate (what CI runs)
-ci: lint
+ci: lint test-scripts
 	go test -race ./cmd/... ./internal/...
 	$(MAKE) build
+
+test-scripts:
+	./scripts/install_test.sh
 
 test-unit-quiet:
 	go test ./cmd/... ./internal/...
