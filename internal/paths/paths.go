@@ -43,13 +43,18 @@ func ConfigFile() string {
 	return current
 }
 
-// AdoptLegacyCache moves a gum cache to the kenno location once, renames the
-// index to kenno.db, and leaves a gum -> kenno symlink so old paths in cron
-// jobs and scripts still resolve. It never overwrites or deletes data: if a
-// kenno cache already exists, nothing happens.
+// AdoptLegacyCache moves a gum cache to the kenno location once and leaves
+// a gum -> kenno symlink, so old paths in cron jobs and scripts still resolve.
+//
+// It is safe to run concurrently and to rerun after an interruption: the
+// index is renamed to kenno.db inside the gum dir first, so the kenno dir
+// only ever appears, atomically, with its index; a process that loses the
+// race finishes quietly. It never overwrites or deletes data.
 func AdoptLegacyCache() error {
 	current, legacy := CacheDir(), legacyCacheDir()
-	if _, err := os.Lstat(current); err == nil || !errors.Is(err, os.ErrNotExist) {
+	if _, err := os.Lstat(current); err == nil {
+		return renameIndex(current)
+	} else if !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
 	info, err := os.Lstat(legacy)
@@ -62,16 +67,39 @@ func AdoptLegacyCache() error {
 	if !info.IsDir() {
 		return nil
 	}
-	if err := os.Rename(legacy, current); err != nil {
+	if err := renameIndex(legacy); err != nil {
 		return err
 	}
-	for _, suffix := range []string{"", "-wal", "-shm"} {
-		from := filepath.Join(current, legacyName+".db"+suffix)
-		if _, err := os.Stat(from); err == nil {
-			if err := os.Rename(from, filepath.Join(current, name+".db"+suffix)); err != nil {
-				return err
-			}
+	if err := rename(legacy, current); err != nil {
+		if _, statErr := os.Stat(current); statErr == nil {
+			return renameIndex(current) // another process adopted it first
+		}
+		return err
+	}
+	if err := os.Symlink(name, legacy); err != nil && !errors.Is(err, os.ErrExist) {
+		return err
+	}
+	return nil
+}
+
+// renameIndex renames gum.db and its WAL and SHM files to kenno.db* in dir,
+// unless a kenno.db is already there. The main file goes last, so kenno.db
+// existing means its WAL and SHM are already beside it.
+func renameIndex(dir string) error {
+	if _, err := os.Stat(filepath.Join(dir, name+".db")); err == nil {
+		return nil
+	}
+	for _, suffix := range []string{"-wal", "-shm", ""} {
+		from := filepath.Join(dir, legacyName+".db"+suffix)
+		if _, err := os.Stat(from); err != nil {
+			continue
+		}
+		if err := rename(from, filepath.Join(dir, name+".db"+suffix)); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
 		}
 	}
-	return os.Symlink(name, legacy)
+	return nil
 }
+
+// rename is os.Rename; tests replace it to interleave a concurrent process.
+var rename = os.Rename
