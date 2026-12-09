@@ -213,9 +213,11 @@ func scanRepoGit(ctx context.Context, git Git, loc RepoLocation, repo Repo, opts
 		if e, ok := opts.Cache.branch(cacheKey, ref.Head, baseSha); ok {
 			b.Ahead, b.Behind, b.Merged, b.Significant, b.Scopes = e.Ahead, e.Behind, e.Merged, e.Significant, e.Scopes
 		} else {
-			readBranchHistory(ctx, git, loc.Root, base, repo.DefaultBranch, partial, &b)
-			opts.Cache.storeBranch(cacheKey, branchEntry{Head: ref.Head, BaseSha: baseSha, Ahead: b.Ahead,
-				Behind: b.Behind, Merged: b.Merged, Significant: b.Significant, Scopes: b.Scopes})
+			// Only a complete read is cached; a failure is retried next scan.
+			if readBranchHistory(ctx, git, loc.Root, base, repo.DefaultBranch, partial, &b) == nil {
+				opts.Cache.storeBranch(cacheKey, branchEntry{Head: ref.Head, BaseSha: baseSha, Ahead: b.Ahead,
+					Behind: b.Behind, Merged: b.Merged, Significant: b.Significant, Scopes: b.Scopes})
+			}
 		}
 		if w, ok := byBranch[ref.Name]; ok && !w.Bare {
 			st := states[w.Path]
@@ -322,10 +324,14 @@ func baseRef(ctx context.Context, git Git, dir string, refs []RefInfo, def strin
 // readBranchHistory fills ahead/behind, merged and the significant commits of
 // b against base. In a blob-less partial clone it skips --shortstat, which
 // would need blobs (GIT_NO_LAZY_FETCH makes it fail; lazily it would fetch).
-func readBranchHistory(ctx context.Context, git Git, dir, base, defaultBranch string, partial bool, b *Branch) {
+func readBranchHistory(ctx context.Context, git Git, dir, base, defaultBranch string, partial bool, b *Branch) error {
 	if b.Name != defaultBranch && base != "" {
-		if out, err := git.Run(ctx, dir, "rev-list", "--left-right", "--count", base+"..."+b.Name); err == nil {
-			b.Behind, b.Ahead, _ = ParseLeftRightCount(out)
+		out, err := git.Run(ctx, dir, "rev-list", "--left-right", "--count", base+"..."+b.Name)
+		if err != nil {
+			return err // unknown, not merged: never guess from a failed read
+		}
+		if b.Behind, b.Ahead, err = ParseLeftRightCount(out); err != nil {
+			return err
 		}
 		b.Merged = b.Ahead == 0
 	}
@@ -340,12 +346,14 @@ func readBranchHistory(ctx context.Context, git Git, dir, base, defaultBranch st
 			// Blob-less partial clone: line counts need blobs we must not fetch.
 			out, err = git.Run(ctx, dir, logArgs...)
 		}
-		if err == nil {
-			commits := ParseLog(out)
-			b.Significant = RankSignificant(commits, maxSignificant)
-			b.Scopes = CountScopes(commits)
+		if err != nil {
+			return err
 		}
+		commits := ParseLog(out)
+		b.Significant = RankSignificant(commits, maxSignificant)
+		b.Scopes = CountScopes(commits)
 	}
+	return nil
 }
 
 // isPartialClone reports whether dir has a promisor remote.
