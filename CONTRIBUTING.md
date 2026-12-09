@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for taking an interest in gum.
+Thanks for taking an interest in kenno.
 
 ## Before you start
 
@@ -24,7 +24,7 @@ particular its "Known debt" section, which lists the changes most worth making.
 Requires Go (see `go.mod`) and a C compiler for the cgo SQLite driver.
 
 ```bash
-make build      # ./gum
+make build      # ./kenno
 make test       # unit tests
 make test-race  # with the race detector
 ```

@@ -1,5 +1,5 @@
 name: Bug report
-description: Something gum does wrong
+description: Something kenno does wrong
 labels: [bug]
 body:
   - type: textarea
@@ -11,7 +11,7 @@ body:
   - type: textarea
     attributes:
       label: Environment
-      description: Output of `gum version --verbose` and your OS.
+      description: Output of `kenno version --verbose` and your OS.
       render: text
     validations:
       required: true

@@ -1,8 +1,8 @@
-# Gum Testing Guide
+# Kenno Testing Guide
 
 ## Overview
 
-Gum has a comprehensive test suite covering unit tests, integration tests, and database operations. This guide explains how to run tests, understand test results, and contribute to the test suite. The test suite ensures reliability, performance, and correctness of the SQLite-based project management system.
+Kenno has a comprehensive test suite covering unit tests, integration tests, and database operations. This guide explains how to run tests, understand test results, and contribute to the test suite. The test suite ensures reliability, performance, and correctness of the SQLite-based project management system.
 
 ## Test Structure
 
@@ -158,10 +158,10 @@ go test -run TestIntegration -v
 go test ./internal/database -run TestConcurrent -v
 
 # Test database integrity
-gum integrity
+kenno integrity
 
 # Test cache consistency
-gum projects | wc -l && gum projects | wc -l
+kenno projects | wc -l && kenno projects | wc -l
 ```
 
 ## Test Data
@@ -274,7 +274,7 @@ func TestGitHubSync(t *testing.T) {
 
 func TestSyncCommand(t *testing.T) {
     // Test dry-run sync
-    cmd := exec.Command("./gum", "sync", "--dry-run", "--type", "incremental")
+    cmd := exec.Command("./kenno", "sync", "--dry-run", "--type", "incremental")
     output, err := cmd.Output()
     if err != nil {
         t.Fatalf("Dry-run sync failed: %v", err)

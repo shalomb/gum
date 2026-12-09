@@ -2,13 +2,13 @@
 
 ## Overview
 
-Gum's database layer is designed to handle concurrent operations safely while maintaining data integrity. This document explains the concurrency model, safety mechanisms, and how to verify system integrity under load.
+Kenno's database layer is designed to handle concurrent operations safely while maintaining data integrity. This document explains the concurrency model, safety mechanisms, and how to verify system integrity under load.
 
 ## Concurrency Model
 
 ### SQLite ACID Properties
 
-Gum leverages SQLite's built-in ACID compliance:
+Kenno leverages SQLite's built-in ACID compliance:
 
 - **Atomicity**: All operations complete or none do
 - **Consistency**: Database remains in valid state
@@ -33,7 +33,7 @@ Gum leverages SQLite's built-in ACID compliance:
 
 ### Multiple Jobs of Same Action
 
-**Scenario**: Multiple `gum projects --refresh` commands running simultaneously
+**Scenario**: Multiple `kenno projects --refresh` commands running simultaneously
 
 **Safety Mechanisms**:
 - SQLite handles concurrent writes to the same table
@@ -44,18 +44,18 @@ Gum leverages SQLite's built-in ACID compliance:
 **Verification**:
 ```bash
 # Run multiple refresh operations concurrently
-gum projects --refresh &
-gum projects --refresh &
-gum projects --refresh &
+kenno projects --refresh &
+kenno projects --refresh &
+kenno projects --refresh &
 wait
 
 # Verify consistency
-gum projects | wc -l  # Should be consistent
+kenno projects | wc -l  # Should be consistent
 ```
 
 ### Different Jobs Updating Database
 
-**Scenario**: `gum projects --refresh` and `gum sync` running simultaneously
+**Scenario**: `kenno projects --refresh` and `kenno sync` running simultaneously
 
 **Safety Mechanisms**:
 - Different tables for different operations (projects vs github_repos)
@@ -66,27 +66,27 @@ gum projects | wc -l  # Should be consistent
 **Verification**:
 ```bash
 # Run different operations concurrently
-gum projects --refresh &
-gum sync &
-gum projects --verbose &
+kenno projects --refresh &
+kenno sync &
+kenno projects --verbose &
 wait
 
 # Check integrity
-gum integrity
+kenno integrity
 ```
 
 ## Data Integrity Verification
 
 ### Built-in Integrity Checks
 
-Gum provides comprehensive integrity verification:
+Kenno provides comprehensive integrity verification:
 
 ```bash
 # Check database integrity
-gum integrity
+kenno integrity
 
 # Verify cache consistency
-gum projects --verbose
+kenno projects --verbose
 
 # Run concurrency tests
 go test -race ./internal/database -run 'Concurrent|Integrity|Consistency' -v
@@ -105,7 +105,7 @@ go test -race ./internal/database -run 'Concurrent|Integrity|Consistency' -v
 
 Key metrics to monitor for concurrency safety:
 
-- **Database Integrity**: `gum integrity` should always pass
+- **Database Integrity**: `kenno integrity` should always pass
 - **Cache Consistency**: Multiple calls should return same results
 - **Response Time**: Should remain < 100ms under normal load
 - **Error Rate**: Should be 0% for normal operations
@@ -134,32 +134,32 @@ Our comprehensive testing verified:
 ### Common Issues
 
 1. **Database Locked**: Usually temporary, retry operation
-2. **Cache Inconsistency**: Run `gum projects --refresh`
-3. **Integrity Failures**: Check `gum integrity` output
+2. **Cache Inconsistency**: Run `kenno projects --refresh`
+3. **Integrity Failures**: Check `kenno integrity` output
 4. **Performance Degradation**: Monitor concurrent operations
 
 ### Debugging Commands
 
 ```bash
 # Check database status
-gum integrity
+kenno integrity
 
 # Verify cache state
-gum projects --verbose
+kenno projects --verbose
 
 # Test concurrency
 go test -race ./internal/database -run 'Concurrent|Integrity|Consistency' -v
 
 # Check database locks
-sqlite3 ~/.cache/gum/gum.db "PRAGMA database_list;"
+sqlite3 ~/.cache/kenno/kenno.db "PRAGMA database_list;"
 ```
 
 ## Best Practices
 
 ### For Users
 
-1. **Safe Concurrent Usage**: Multiple gum processes can run safely
-2. **Regular Integrity Checks**: Run `gum integrity` periodically
+1. **Safe Concurrent Usage**: Multiple kenno processes can run safely
+2. **Regular Integrity Checks**: Run `kenno integrity` periodically
 3. **Cache Refresh**: Use `--refresh` when needed
 4. **Error Handling**: Check exit codes and error messages
 
@@ -172,7 +172,7 @@ sqlite3 ~/.cache/gum/gum.db "PRAGMA database_list;"
 
 ## Production Readiness
 
-The gum database layer is **production-ready** for concurrent operations:
+The kenno database layer is **production-ready** for concurrent operations:
 
 - ✅ **ACID Compliance**: Full SQLite ACID guarantees
 - ✅ **Concurrent Access**: Multiple processes can safely access the database
@@ -190,25 +190,25 @@ The gum database layer is **production-ready** for concurrent operations:
 go test -race ./internal/database -run 'Concurrent|Integrity|Consistency' -v
 
 # Run specific integrity checks
-gum integrity
+kenno integrity
 
 # Test cache consistency
-gum projects | wc -l && gum projects | wc -l
+kenno projects | wc -l && kenno projects | wc -l
 ```
 
 ### Manual Testing
 
 ```bash
 # Test concurrent operations
-gum projects --refresh &
-gum sync &
-gum projects --verbose &
+kenno projects --refresh &
+kenno sync &
+kenno projects --verbose &
 wait
 
 # Verify results
-gum integrity
+kenno integrity
 ```
 
 ## Conclusion
 
-Gum's concurrency model is robust and production-ready. The combination of SQLite's ACID properties and application-level safety mechanisms ensures data integrity under all tested concurrent scenarios. The comprehensive testing suite proves the system can handle real-world concurrent usage patterns safely and reliably.
+Kenno's concurrency model is robust and production-ready. The combination of SQLite's ACID properties and application-level safety mechanisms ensures data integrity under all tested concurrent scenarios. The comprehensive testing suite proves the system can handle real-world concurrent usage patterns safely and reliably.

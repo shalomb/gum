@@ -2,15 +2,15 @@
 
 # Context map
 
-gum is a leaf tool on a single workstation. It provides no API; its
+kenno is a leaf tool on a single workstation. It provides no API; its
 contract is plain-text and JSON output on stdout.
 
 ```mermaid
 graph LR
-  git["git CLI"] -->|remote, branch, fetch| gum
-  gh["gh CLI / GitHub REST API"] -->|token, repo metadata| gum
-  proc["/proc (Linux)"] -->|process cwd| gum
-  gum -->|lines, --format json| picker["picker: fzf, tmux, shell"]
+  git["git CLI"] -->|remote, branch, fetch| kenno
+  gh["gh CLI / GitHub REST API"] -->|token, repo metadata| kenno
+  proc["/proc (Linux)"] -->|process cwd| kenno
+  kenno -->|lines, --format json| picker["picker: fzf, tmux, shell"]
 ```
 
 | Neighbour | Relation | Contract | Pinned version |

@@ -1,4 +1,4 @@
-# gum documentation
+# kenno documentation
 
 Organised along [Diátaxis](https://diataxis.fr/): learn, do, look up, understand.
 
@@ -11,5 +11,5 @@ Organised along [Diátaxis](https://diataxis.fr/): learn, do, look up, understan
 | **Decisions** | [ADRs](../architecture/ADRs/README.md) · [briefs](../briefs/README.md) · [vision](../product/vision.md) |
 
 Start with the [architecture overview](architecture.md) if you want to know
-how gum works, or the [tutorial](tutorials/getting-started.md) if you want to
+how kenno works, or the [tutorial](tutorials/getting-started.md) if you want to
 use it.
