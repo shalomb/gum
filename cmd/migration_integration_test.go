@@ -309,33 +309,17 @@ func TestMigrationIntegration(t *testing.T) {
 			})
 		}
 
-		// Time the operation
-		start := time.Now()
+		// Correctness only: wall-clock limits here failed intermittently on slow
+		// disks. Speed is measured by BenchmarkDatabaseCacheProjects instead.
 		if err := cache.SetProjects(projects); err != nil {
 			t.Fatalf("Failed to set projects: %v", err)
 		}
-		setDuration := time.Since(start)
-
-		start = time.Now()
 		retrievedProjects, err := cache.GetProjects()
 		if err != nil {
 			t.Fatalf("Failed to get projects: %v", err)
 		}
-		getDuration := time.Since(start)
-
 		if len(retrievedProjects) != 1000 {
 			t.Errorf("Expected 1000 projects, got %d", len(retrievedProjects))
-		}
-
-		t.Logf("Performance test: Set 1000 projects in %v, Retrieved in %v", setDuration, getDuration)
-
-		// Performance should be reasonable
-		if setDuration > 5*time.Second {
-			t.Errorf("Set operation too slow: %v", setDuration)
-		}
-
-		if getDuration > 100*time.Millisecond {
-			t.Errorf("Get operation too slow: %v", getDuration)
 		}
 	})
 }
@@ -419,4 +403,34 @@ func TestBugReproduction(t *testing.T) {
 	}
 
 	t.Logf("Bug reproduction test passed: %d projects migrated correctly", len(projects))
+}
+
+// BenchmarkDatabaseCacheProjects measures writing and reading 1000 projects:
+// go test ./cmd -run '^$' -bench DatabaseCacheProjects
+func BenchmarkDatabaseCacheProjects(b *testing.B) {
+	b.Setenv("XDG_CACHE_HOME", b.TempDir())
+	db, err := database.New()
+	if err != nil {
+		b.Fatalf("Failed to open database: %v", err)
+	}
+	defer db.Close()
+	cache := database.NewDatabaseCache(db)
+
+	projects := make([]*database.Project, 0, 1000)
+	for i := 0; i < 1000; i++ {
+		projects = append(projects, &database.Project{
+			Path:      fmt.Sprintf("~/project-%d", i),
+			Name:      fmt.Sprintf("project-%d", i),
+			RemoteURL: fmt.Sprintf("https://github.com/user/project-%d.git", i),
+		})
+	}
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		if err := cache.SetProjects(projects); err != nil {
+			b.Fatal(err)
+		}
+		if _, err := cache.GetProjects(); err != nil {
+			b.Fatal(err)
+		}
+	}
 }
