@@ -29,7 +29,7 @@ func TestMigrationIntegration(t *testing.T) {
 	os.Setenv("XDG_CACHE_HOME", tempDir)
 
 	// Create test cache directory
-	cacheDir := filepath.Join(tempDir, "gum")
+	cacheDir := filepath.Join(tempDir, "kenno")
 	os.MkdirAll(cacheDir, 0755)
 
 	// Test 1: Create JSON cache files that simulate the bug
@@ -357,7 +357,7 @@ func TestBugReproduction(t *testing.T) {
 
 	os.Setenv("XDG_CACHE_HOME", tempDir)
 
-	cacheDir := filepath.Join(tempDir, "gum")
+	cacheDir := filepath.Join(tempDir, "kenno")
 	os.MkdirAll(cacheDir, 0755)
 
 	// Simulate the bug: projects.json has many projects, project-dirs.json has few
@@ -394,7 +394,7 @@ func TestBugReproduction(t *testing.T) {
 	os.WriteFile(filepath.Join(cacheDir, "project-dirs.json"), projectDirsBytes, 0644)
 
 	// Now test the migration fixes this inconsistency
-	_ = filepath.Join(cacheDir, "gum.db")
+	_ = filepath.Join(cacheDir, "kenno.db")
 	db, err := database.New()
 	if err != nil {
 		t.Fatalf("Failed to create database: %v", err)

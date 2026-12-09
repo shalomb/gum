@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/shalomb/gum/internal/paths"
+
 	_ "github.com/mattn/go-sqlite3"
 )
 
@@ -66,13 +68,7 @@ func (d *Database) GetDB() *sql.DB {
 }
 
 // getDatabasePath returns the path to the SQLite database file
-func getDatabasePath() string {
-	cacheDir := os.Getenv("XDG_CACHE_HOME")
-	if cacheDir == "" {
-		cacheDir = filepath.Join(os.Getenv("HOME"), ".cache")
-	}
-	return filepath.Join(cacheDir, "gum", "gum.db")
-}
+func getDatabasePath() string { return paths.DatabasePath() }
 
 // initSchema initializes the database schema
 func initSchema(db *sql.DB) error {

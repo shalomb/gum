@@ -29,7 +29,7 @@ func TestNew(t *testing.T) {
 	defer db.Close()
 
 	// Verify database file was created
-	dbPath := filepath.Join(tempDir, "gum", "gum.db")
+	dbPath := filepath.Join(tempDir, "kenno", "kenno.db")
 	if _, err := os.Stat(dbPath); os.IsNotExist(err) {
 		t.Errorf("Database file was not created at %s", dbPath)
 	}
@@ -285,12 +285,12 @@ func TestDatabasePathResolution(t *testing.T) {
 		{
 			name:           "Default XDG cache home",
 			xdgCacheHome:   "",
-			expectedSuffix: ".cache/gum/gum.db",
+			expectedSuffix: ".cache/kenno/kenno.db",
 		},
 		{
 			name:           "Custom XDG cache home",
 			xdgCacheHome:   "/custom/cache",
-			expectedSuffix: "/custom/cache/gum/gum.db",
+			expectedSuffix: "/custom/cache/kenno/kenno.db",
 		},
 	}
 

@@ -174,7 +174,7 @@ func TestCacheFileOperations(t *testing.T) {
 		}
 
 		// Verify cache directory was created
-		cacheDir := filepath.Join(tempDir, "gum")
+		cacheDir := filepath.Join(tempDir, "kenno")
 		if _, err := os.Stat(cacheDir); os.IsNotExist(err) {
 			t.Errorf("Cache directory was not created at %s", cacheDir)
 		}
@@ -188,7 +188,7 @@ func TestCacheFileOperations(t *testing.T) {
 
 	t.Run("Corrupted Cache File", func(t *testing.T) {
 		// Create a corrupted cache file
-		cacheDir := filepath.Join(tempDir, "gum")
+		cacheDir := filepath.Join(tempDir, "kenno")
 		cacheFile := filepath.Join(cacheDir, "corrupted.json")
 
 		err := os.WriteFile(cacheFile, []byte("invalid json"), 0644)

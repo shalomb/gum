@@ -11,23 +11,15 @@ import (
 	"time"
 
 	"github.com/shalomb/gum/internal/database"
+	"github.com/shalomb/gum/internal/paths"
 	"gopkg.in/yaml.v3"
 )
 
 // getCacheDir returns the cache directory path
-func getCacheDir() string {
-	cacheDir := os.Getenv("XDG_CACHE_HOME")
-	if cacheDir == "" {
-		cacheDir = filepath.Join(os.Getenv("HOME"), ".cache")
-	}
-	return filepath.Join(cacheDir, "gum")
-}
+func getCacheDir() string { return paths.CacheDir() }
 
 // getDatabasePath returns the database file path
-func getDatabasePath() string {
-	cacheDir := getCacheDir()
-	return filepath.Join(cacheDir, "gum.db")
-}
+func getDatabasePath() string { return paths.DatabasePath() }
 
 // Config represents the gum configuration structure
 type Config struct {
@@ -36,12 +28,7 @@ type Config struct {
 
 // readYAMLConfig reads project directories from config.yaml
 func readYAMLConfig() []string {
-	configDir := os.Getenv("XDG_CONFIG_HOME")
-	if configDir == "" {
-		configDir = filepath.Join(os.Getenv("HOME"), ".config")
-	}
-
-	configFile := filepath.Join(configDir, "gum", "config.yaml")
+	configFile := paths.ConfigFile()
 	data, err := os.ReadFile(configFile)
 	if err != nil {
 		return nil
