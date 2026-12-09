@@ -1,9 +1,10 @@
 package cmd
 
 import (
-	"github.com/shalomb/gum/internal/database"
 	"os"
 	"testing"
+
+	"github.com/shalomb/gum/internal/database"
 )
 
 func TestProjectsCommandSimple(t *testing.T) {

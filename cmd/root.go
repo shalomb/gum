@@ -11,6 +11,8 @@ import (
 	"os/exec"
 	"strings"
 
+	"github.com/shalomb/gum/internal/paths"
+
 	"github.com/spf13/cobra"
 	// "github.com/spf13/viper"
 )
@@ -37,6 +39,9 @@ jumpers, tmux session switchers) can query them instantly.
   gum sync               Refresh metadata in the background (cron-friendly)
 
 Run 'gum --crontab' for a suggested crontab that keeps the index warm.`,
+	PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
+		return paths.AdoptLegacyCache()
+	},
 	Run: func(cmd *cobra.Command, args []string) {
 		if Crontab {
 			generateCrontab()

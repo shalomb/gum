@@ -123,7 +123,7 @@ func doSync() error {
 func initDatabase() (*sql.DB, error) {
 	// Get cache directory
 	cacheDir := getCacheDir()
-	dbPath := fmt.Sprintf("%s/gum.db", cacheDir)
+	dbPath := filepath.Join(cacheDir, "kenno.db")
 
 	// Open database
 	db, err := sql.Open("sqlite3", dbPath)
