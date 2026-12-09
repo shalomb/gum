@@ -69,13 +69,7 @@ func TestMetadataMtimeIsMaxOfSources(t *testing.T) {
 	gitT(t, repo, "worktree", "add", "-q", "-b", "topic", wt)
 	common := filepath.Join(repo, ".git")
 
-	old := time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
-	for _, p := range []string{"logs/HEAD", "index", "packed-refs", "refs/heads"} {
-		_ = os.Chtimes(filepath.Join(common, p), old, old)
-	}
-	if idx, _ := filepath.Glob(filepath.Join(common, "worktrees", "*", "index")); len(idx) == 1 {
-		_ = os.Chtimes(idx[0], old, old)
-	}
+	ageGitDir(t, common)
 	// Make the linked worktree's own HEAD log the newest source.
 	entries, _ := filepath.Glob(filepath.Join(common, "worktrees", "*", "logs", "HEAD"))
 	if len(entries) != 1 {

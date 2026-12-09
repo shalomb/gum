@@ -2,6 +2,7 @@ package now
 
 import (
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -77,16 +78,25 @@ func locateFromGitFile(root, dotGitFile string) (RepoLocation, error) {
 }
 
 // MetadataMtime returns the newest mtime of the git metadata that changes when
-// someone works in the repository: the HEAD reflog, index, packed-refs and
-// refs/heads of the common dir, plus the HEAD reflog and index of each linked
-// worktree. It is zero when none of them exist.
+// someone works in the repository: the HEAD reflog, index, packed-refs, the
+// stash reflog and every loose ref under refs/ (branches, remote-tracking
+// refs, stash) of the common dir, plus the HEAD reflog and index of each
+// linked worktree. It is zero when none of them exist.
 func MetadataMtime(commonDir string) time.Time {
 	paths := []string{
 		filepath.Join(commonDir, "logs", "HEAD"),
 		filepath.Join(commonDir, "index"),
 		filepath.Join(commonDir, "packed-refs"),
-		filepath.Join(commonDir, "refs", "heads"),
+		filepath.Join(commonDir, "logs", "refs", "stash"),
 	}
+	// Every loose ref and ref dir: nested branches, remote-tracking refs
+	// (fetch, push) and refs/stash all change what a scan reports.
+	_ = filepath.WalkDir(filepath.Join(commonDir, "refs"), func(p string, _ fs.DirEntry, err error) error {
+		if err == nil {
+			paths = append(paths, p)
+		}
+		return nil
+	})
 	if linked, err := os.ReadDir(filepath.Join(commonDir, "worktrees")); err == nil {
 		for _, e := range linked {
 			dir := filepath.Join(commonDir, "worktrees", e.Name())
