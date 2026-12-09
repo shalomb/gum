@@ -11,6 +11,7 @@ import (
 
 	"github.com/shalomb/kenno/internal/database"
 	"github.com/shalomb/kenno/internal/now"
+	"github.com/shalomb/kenno/internal/paths"
 	"github.com/spf13/cobra"
 )
 
@@ -140,10 +141,4 @@ func printSnapshotText(out io.Writer, snap now.Snapshot) {
 }
 
 // defaultNowCachePath is $XDG_CACHE_HOME/kenno/now-scan.json.
-func defaultNowCachePath() string {
-	dir, err := os.UserCacheDir()
-	if err != nil {
-		return ""
-	}
-	return filepath.Join(dir, "kenno", "now-scan.json")
-}
+func defaultNowCachePath() string { return filepath.Join(paths.CacheDir(), "now-scan.json") }
