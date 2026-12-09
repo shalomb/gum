@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/shalomb/kenno/internal/now"
+	"github.com/shalomb/kenno/internal/paths"
 )
 
 func runGit(t *testing.T, dir string, args ...string) {
@@ -59,5 +60,18 @@ func TestNowScanRejectsUnorderedThresholds(t *testing.T) {
 	rootCmd.SetErr(&bytes.Buffer{})
 	if err := rootCmd.Execute(); err == nil {
 		t.Fatal("want error when hot > warm")
+	}
+}
+
+// The scan cache lives with the rest of kenno's cache (BR-002), not in the
+// OS default cache dir, so legacy adoption and XDG overrides apply to it too.
+func TestNowScanCacheLivesInKennoCacheDir(t *testing.T) {
+	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	if got, want := defaultNowCachePath(), filepath.Join(paths.CacheDir(), "now-scan.json"); got != want {
+		t.Errorf("defaultNowCachePath() = %q, want %q", got, want)
+	}
+	t.Setenv("XDG_CACHE_HOME", "")
+	if got, want := defaultNowCachePath(), filepath.Join(os.Getenv("HOME"), ".cache", "kenno", "now-scan.json"); got != want {
+		t.Errorf("without XDG: defaultNowCachePath() = %q, want %q", got, want)
 	}
 }
