@@ -2,7 +2,7 @@
 
 # BR-002: Become kenno
 
-**Status:** shaping · **Serves:** all outcomes (one unambiguous name for the index of your work) · **Supersedes:** none
+**Status:** landed · **Serves:** all outcomes (one unambiguous name for the index of your work) · **Supersedes:** none
 
 ## Objective
 
@@ -58,3 +58,16 @@ together the hive of your work.
 4. Rebase `feat/now-scan`, rename its references, merge.
 
 ## Settled
+
+| KR | Result | Evidence |
+|---|---|---|
+| KR-1 Identity | Met | `go list -m` = `github.com/shalomb/kenno`; `kenno --help`; repo renamed to `shalomb/kenno` (old URL redirects); no live `gum` outside history and compatibility code |
+| KR-2 Continuity | Met | `internal/paths` adopts `~/.cache/gum` atomically and resumably (tests); `scripts/install_test.sh` (9 cases); live index of 1275 projects adopted |
+| KR-3 Agent clarity | Met in this repo | README explains the name; AGENTS.md and GLOSSARY.md disambiguate from charmbracelet/gum |
+| KR-4 What is live | Met | `kenno now scan` merged (#8) |
+| KR-5 Clean landing | Met | #6, #7, #8, #9 merged with CI green; no feature branches or worktrees left |
+
+- Scenarios: `cmd/root_name_test.go`, `cmd/isolation_test.go`, `internal/paths/paths_test.go`, `scripts/install_test.sh`, `internal/now/mtime_refs_test.go`, `internal/now/branch_history_error_test.go`, `internal/now/runner_env_test.go`.
+- Adversarial reviews on #7 and #8 found five real bugs, all fixed test-first before merge. Minor findings tracked in #10, #11, #12.
+- Learned: tests that run the binary or git inherit the developer's `HOME` and `GIT_DIR`; both are now isolated (`TestMain`, `now.CleanEnv`).
+- Follow-up outside this repo: dotfiles still call `gum` (works through the compatibility link).
