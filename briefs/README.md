@@ -8,3 +8,4 @@ Landed and dropped briefs are never edited; supersede them.
 | ID | Change | Status |
 |---|---|---|
 | [BR-001](BR-001-oss-readiness/brief.md) | Make the repository presentable and maintainable as OSS | landed |
+| [BR-002](BR-002-kenno/brief.md) | Rename gum to kenno, out of Charm's gum's shadow | shaping |
