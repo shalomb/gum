@@ -93,6 +93,7 @@ d() { cd "$(kenno dirs --format simple | fzf)" || return; }
 | `kenno github` | List your GitHub repositories via `gh` (`--refresh`, `--list`, `--clear`) |
 | `kenno clone OWNER/REPO` | Clone to `~/OWNER/REPO` (yours) or `~/projects/OWNER/REPO` (others); `--suggest` to preview |
 | `kenno sync` | Sync GitHub metadata and `git fetch` local repos (`--type full|incremental|metadata|repos`, `--dry-run`) |
+| `kenno now scan` | Work in flight across your repos: unmerged and unpushed branches, dirty worktrees, stashes, significant commits (`--json`) |
 | `kenno integrity` | Check the database for corruption, orphans and duplicates |
 | `kenno version` | Build information |
 
@@ -119,6 +120,7 @@ the frecency formula and the known rough edges.
 |---|---|
 | `$XDG_CONFIG_HOME/kenno/config.yaml` | Project roots (optional) |
 | `$XDG_CACHE_HOME/kenno/kenno.db` | The index; safe to delete, rebuilt on `--refresh` |
+| `$XDG_CACHE_HOME/kenno/now-scan.json` | `now scan` cache; reused for unchanged repos, safe to delete |
 
 ## Troubleshoot
 

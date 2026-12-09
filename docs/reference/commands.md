@@ -30,6 +30,7 @@ Available Commands:
   help        Help about any command
   integrity   Check database integrity and concurrency safety
   migrate     Migrate from JSON caches to unified database
+  now         Show what is in flight across your repositories
   projects    List Git projects from configured directories
   sync        Sync repository metadata and local repositories
   update      Update project and directory caches (alias for sync)
@@ -183,6 +184,23 @@ Flags:
   -h, --help             help for migrate
       --restore string   Restore database from backup file
       --rollback         Rollback migration and restore JSON caches
+```
+
+## kenno now
+
+```text
+Show what is in flight across your repositories
+
+Usage:
+  kenno now [command]
+
+Available Commands:
+  scan        Snapshot branches, worktrees and recent work of local repositories
+
+Flags:
+  -h, --help   help for now
+
+Use "kenno now [command] --help" for more information about a command.
 ```
 
 ## kenno projects
